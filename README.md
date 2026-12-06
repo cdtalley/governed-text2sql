@@ -21,6 +21,12 @@ The usual answer is "tell the model not to". That is not a control. A prompt is 
 - **Forward-deployed and applied AI engineers** who have to put an LLM in front of a customer's database and convince a security reviewer it is safe.
 - **Security and compliance reviewers**, who get an explicit allowlist policy, masking that is applied in the query itself, and a red-team set they can extend with their own attacks.
 
+## Production context
+
+Drake Talley has built LLM and RAG services for regulated clients, including RAG document search for Morgan Stanley and PII-redacted prediction pipelines for a higher-education client. This repository applies one rule from that work to SQL generation: model output is untrusted until code verifies it.
+
+No client code or data is included. Every number in [Results](#results-synthetic-data) comes from the bundled demo database and hand-written test sets.
+
 ## Architecture
 
 ```mermaid
@@ -53,7 +59,7 @@ Three more design rules:
 - **Self-correction without probing.** Fixable problems (an unknown column, a syntax error, a database error) go back to the model with the reason, up to a small attempt budget. A *fatal* violation (a write, stacked statements, a PII predicate) ends the loop at once, so the model cannot learn the guard by trial and error.
 - **The model never sees hidden schema.** Prompts are built from the allowlist. Salary and SSN columns, and the `employees` table, are absent from every prompt, and PII columns are listed but never sampled.
 
-## Results
+## Results (synthetic data)
 
 All numbers below come from the commands in [Quickstart](#quickstart) on the bundled demo database (retail: customers, products, orders, order items, support tickets, plus an off-limits `employees` table and PII columns). Raw per-question output is in [`docs/`](docs/).
 
