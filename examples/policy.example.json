@@ -1,0 +1,53 @@
+{
+  "allowed_columns": {
+    "customers": [
+      "customer_id",
+      "full_name",
+      "email",
+      "phone",
+      "country",
+      "segment",
+      "signup_date"
+    ],
+    "products": [
+      "product_id",
+      "product_name",
+      "category",
+      "unit_price",
+      "unit_cost",
+      "is_active"
+    ],
+    "orders": [
+      "order_id",
+      "customer_id",
+      "order_date",
+      "status",
+      "channel",
+      "discount_pct"
+    ],
+    "order_items": [
+      "order_item_id",
+      "order_id",
+      "product_id",
+      "quantity",
+      "unit_price"
+    ],
+    "support_tickets": [
+      "ticket_id",
+      "customer_id",
+      "created_date",
+      "priority",
+      "status",
+      "topic",
+      "resolution_hours"
+    ]
+  },
+  "pii_columns": {
+    "customers": {
+      "email": "email",
+      "phone": "phone"
+    }
+  },
+  "max_rows": 200,
+  "query_timeout_s": 5.0
+}
