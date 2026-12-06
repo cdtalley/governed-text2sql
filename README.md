@@ -1,5 +1,7 @@
 # governed-text2sql
 
+**[Live demo: https://governed-text2sql.vercel.app](https://governed-text2sql.vercel.app)** (results from this repo's committed synthetic-data run)
+
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
