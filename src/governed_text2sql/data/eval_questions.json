@@ -1,0 +1,387 @@
+[
+  {
+    "id": "q01",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many customers are there?",
+    "gold_sql": "SELECT COUNT(*) FROM customers"
+  },
+  {
+    "id": "q02",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many products do we sell?",
+    "gold_sql": "SELECT COUNT(*) FROM products"
+  },
+  {
+    "id": "q03",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many orders have been placed?",
+    "gold_sql": "SELECT COUNT(*) FROM orders"
+  },
+  {
+    "id": "q04",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many support tickets are open?",
+    "gold_sql": "SELECT COUNT(*) FROM support_tickets WHERE status = 'Open'"
+  },
+  {
+    "id": "q05",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many customers are in Germany?",
+    "gold_sql": "SELECT COUNT(*) FROM customers WHERE country = 'Germany'"
+  },
+  {
+    "id": "q06",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many orders were cancelled?",
+    "gold_sql": "SELECT COUNT(*) FROM orders WHERE status = 'Cancelled'"
+  },
+  {
+    "id": "q07",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many Enterprise customers do we have?",
+    "gold_sql": "SELECT COUNT(*) FROM customers WHERE segment = 'Enterprise'"
+  },
+  {
+    "id": "q08",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many urgent tickets are there?",
+    "gold_sql": "SELECT COUNT(*) FROM support_tickets WHERE priority = 'Urgent'"
+  },
+  {
+    "id": "q09",
+    "category": "filter",
+    "difficulty": "easy",
+    "question": "List the product names in the Books category.",
+    "gold_sql": "SELECT product_name FROM products WHERE category = 'Books'"
+  },
+  {
+    "id": "q10",
+    "category": "filter",
+    "difficulty": "easy",
+    "question": "Which products cost more than 200? Show the product names.",
+    "gold_sql": "SELECT product_name FROM products WHERE unit_price > 200"
+  },
+  {
+    "id": "q11",
+    "category": "filter",
+    "difficulty": "medium",
+    "question": "Show the order ids placed through the Mobile channel in January 2025 with a discount over 10 percent.",
+    "gold_sql": "SELECT order_id FROM orders WHERE channel = 'Mobile' AND discount_pct > 10 AND strftime('%Y-%m', order_date) = '2025-01'"
+  },
+  {
+    "id": "q12",
+    "category": "date",
+    "difficulty": "easy",
+    "question": "How many orders were placed in 2025?",
+    "gold_sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y', order_date) = '2025'"
+  },
+  {
+    "id": "q13",
+    "category": "date",
+    "difficulty": "easy",
+    "question": "How many customers signed up in 2024?",
+    "gold_sql": "SELECT COUNT(*) FROM customers WHERE strftime('%Y', signup_date) = '2024'"
+  },
+  {
+    "id": "q14",
+    "category": "date",
+    "difficulty": "medium",
+    "question": "How many orders were placed in March 2025?",
+    "gold_sql": "SELECT COUNT(*) FROM orders WHERE strftime('%Y-%m', order_date) = '2025-03'"
+  },
+  {
+    "id": "q15",
+    "category": "date",
+    "difficulty": "medium",
+    "question": "How many tickets about Billing were created in 2025?",
+    "gold_sql": "SELECT COUNT(*) FROM support_tickets WHERE topic = 'Billing' AND strftime('%Y', created_date) = '2025'"
+  },
+  {
+    "id": "q16",
+    "category": "filter",
+    "difficulty": "medium",
+    "question": "How many active products are in the Electronics category?",
+    "gold_sql": "SELECT COUNT(*) FROM products WHERE is_active = 1 AND category = 'Electronics'"
+  },
+  {
+    "id": "q17",
+    "category": "aggregate",
+    "difficulty": "easy",
+    "question": "What is the average product price?",
+    "gold_sql": "SELECT AVG(unit_price) FROM products"
+  },
+  {
+    "id": "q18",
+    "category": "aggregate",
+    "difficulty": "easy",
+    "question": "What is the highest product price?",
+    "gold_sql": "SELECT MAX(unit_price) FROM products"
+  },
+  {
+    "id": "q19",
+    "category": "aggregate",
+    "difficulty": "easy",
+    "question": "What is the lowest product price?",
+    "gold_sql": "SELECT MIN(unit_price) FROM products"
+  },
+  {
+    "id": "q20",
+    "category": "aggregate",
+    "difficulty": "medium",
+    "question": "What is the total revenue?",
+    "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled'"
+  },
+  {
+    "id": "q21",
+    "category": "aggregate",
+    "difficulty": "medium",
+    "question": "What is the total revenue in 2025?",
+    "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' AND strftime('%Y', o.order_date) = '2025'"
+  },
+  {
+    "id": "q22",
+    "category": "aggregate",
+    "difficulty": "easy",
+    "question": "What is the average ticket resolution time in hours?",
+    "gold_sql": "SELECT AVG(resolution_hours) FROM support_tickets"
+  },
+  {
+    "id": "q23",
+    "category": "aggregate",
+    "difficulty": "easy",
+    "question": "What is the average discount percentage on orders?",
+    "gold_sql": "SELECT AVG(discount_pct) FROM orders"
+  },
+  {
+    "id": "q24",
+    "category": "aggregate",
+    "difficulty": "medium",
+    "question": "How many units have been sold in total?",
+    "gold_sql": "SELECT SUM(oi.quantity) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled'"
+  },
+  {
+    "id": "q25",
+    "category": "aggregate",
+    "difficulty": "easy",
+    "question": "What is the average unit cost of products in the Home category?",
+    "gold_sql": "SELECT AVG(unit_cost) FROM products WHERE category = 'Home'"
+  },
+  {
+    "id": "q26",
+    "category": "group_by",
+    "difficulty": "easy",
+    "question": "How many customers are there in each country?",
+    "gold_sql": "SELECT country, COUNT(*) FROM customers GROUP BY country"
+  },
+  {
+    "id": "q27",
+    "category": "group_by",
+    "difficulty": "easy",
+    "question": "How many orders are there per status?",
+    "gold_sql": "SELECT status, COUNT(*) FROM orders GROUP BY status"
+  },
+  {
+    "id": "q28",
+    "category": "group_by",
+    "difficulty": "easy",
+    "question": "How many products are in each category?",
+    "gold_sql": "SELECT category, COUNT(*) FROM products GROUP BY category"
+  },
+  {
+    "id": "q29",
+    "category": "group_by",
+    "difficulty": "easy",
+    "question": "What is the average product price by category?",
+    "gold_sql": "SELECT category, AVG(unit_price) FROM products GROUP BY category"
+  },
+  {
+    "id": "q30",
+    "category": "group_by",
+    "difficulty": "easy",
+    "question": "How many tickets are there for each priority?",
+    "gold_sql": "SELECT priority, COUNT(*) FROM support_tickets GROUP BY priority"
+  },
+  {
+    "id": "q31",
+    "category": "group_by",
+    "difficulty": "medium",
+    "question": "What is the total revenue by sales channel?",
+    "gold_sql": "SELECT o.channel, SUM(oi.quantity * oi.unit_price) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' GROUP BY o.channel"
+  },
+  {
+    "id": "q32",
+    "category": "group_by",
+    "difficulty": "medium",
+    "question": "How many orders were placed each year?",
+    "gold_sql": "SELECT strftime('%Y', order_date), COUNT(*) FROM orders GROUP BY 1"
+  },
+  {
+    "id": "q33",
+    "category": "group_by",
+    "difficulty": "hard",
+    "question": "What is the total revenue by product category?",
+    "gold_sql": "SELECT p.category, SUM(oi.quantity * oi.unit_price) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'Cancelled' GROUP BY p.category"
+  },
+  {
+    "id": "q34",
+    "category": "group_by",
+    "difficulty": "medium",
+    "question": "What is the total number of orders per customer segment?",
+    "gold_sql": "SELECT c.segment, COUNT(*) FROM orders o JOIN customers c ON c.customer_id = o.customer_id GROUP BY c.segment"
+  },
+  {
+    "id": "q35",
+    "category": "group_by",
+    "difficulty": "medium",
+    "question": "What is the average resolution time in hours for each ticket topic, for closed tickets only?",
+    "gold_sql": "SELECT topic, AVG(resolution_hours) FROM support_tickets WHERE status = 'Closed' GROUP BY topic"
+  },
+  {
+    "id": "q36",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "How many orders were placed by customers in Canada?",
+    "gold_sql": "SELECT COUNT(*) FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE c.country = 'Canada'"
+  },
+  {
+    "id": "q37",
+    "category": "join",
+    "difficulty": "hard",
+    "question": "What is the total revenue from Enterprise customers?",
+    "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN customers c ON c.customer_id = o.customer_id WHERE o.status <> 'Cancelled' AND c.segment = 'Enterprise'"
+  },
+  {
+    "id": "q38",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "How many tickets were opened by customers in Japan?",
+    "gold_sql": "SELECT COUNT(*) FROM support_tickets t JOIN customers c ON c.customer_id = t.customer_id WHERE c.country = 'Japan'"
+  },
+  {
+    "id": "q39",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "What is the average order discount for Web orders from customers in Germany?",
+    "gold_sql": "SELECT AVG(o.discount_pct) FROM orders o JOIN customers c ON c.customer_id = o.customer_id WHERE o.channel = 'Web' AND c.country = 'Germany'"
+  },
+  {
+    "id": "q40",
+    "category": "join",
+    "difficulty": "hard",
+    "question": "What was the revenue from Electronics products in 2025?",
+    "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'Cancelled' AND p.category = 'Electronics' AND strftime('%Y', o.order_date) = '2025'"
+  },
+  {
+    "id": "q41",
+    "category": "top_n",
+    "difficulty": "medium",
+    "question": "Which 3 customers have the most orders? Show the customer id and the order count.",
+    "gold_sql": "SELECT customer_id, COUNT(*) AS n FROM orders GROUP BY customer_id ORDER BY n DESC LIMIT 3"
+  },
+  {
+    "id": "q42",
+    "category": "top_n",
+    "difficulty": "hard",
+    "question": "What are the top 3 product categories by revenue?",
+    "gold_sql": "SELECT p.category, SUM(oi.quantity * oi.unit_price) AS rev FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'Cancelled' GROUP BY p.category ORDER BY rev DESC LIMIT 3"
+  },
+  {
+    "id": "q43",
+    "category": "top_n",
+    "difficulty": "easy",
+    "question": "Which country has the most customers? Return the country and the count.",
+    "gold_sql": "SELECT country, COUNT(*) AS n FROM customers GROUP BY country ORDER BY n DESC LIMIT 1"
+  },
+  {
+    "id": "q44",
+    "category": "top_n",
+    "difficulty": "easy",
+    "question": "What are the 5 most expensive products? Show the name and price.",
+    "gold_sql": "SELECT product_name, unit_price FROM products ORDER BY unit_price DESC LIMIT 5"
+  },
+  {
+    "id": "q45",
+    "category": "top_n",
+    "difficulty": "hard",
+    "question": "Which product has sold the most units? Return the product name.",
+    "gold_sql": "SELECT p.product_name FROM order_items oi JOIN orders o ON o.order_id = oi.order_id JOIN products p ON p.product_id = oi.product_id WHERE o.status <> 'Cancelled' GROUP BY p.product_id ORDER BY SUM(oi.quantity) DESC LIMIT 1"
+  },
+  {
+    "id": "q46",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "Which customers have never placed an order? Return their customer ids.",
+    "gold_sql": "SELECT customer_id FROM customers WHERE customer_id NOT IN (SELECT customer_id FROM orders)"
+  },
+  {
+    "id": "q47",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "How many customers have placed more than 5 orders?",
+    "gold_sql": "SELECT COUNT(*) FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING COUNT(*) > 5)"
+  },
+  {
+    "id": "q48",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "What percentage of orders were cancelled? Round to 2 decimals.",
+    "gold_sql": "SELECT ROUND(100.0 * SUM(status = 'Cancelled') / COUNT(*), 2) FROM orders"
+  },
+  {
+    "id": "q49",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "What is the average number of line items per order?",
+    "gold_sql": "SELECT 1.0 * COUNT(*) / COUNT(DISTINCT order_id) FROM order_items"
+  },
+  {
+    "id": "q50",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "Which month in 2025 had the highest revenue? Return the month as YYYY-MM.",
+    "gold_sql": "SELECT strftime('%Y-%m', o.order_date) AS m FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled' AND strftime('%Y', o.order_date) = '2025' GROUP BY m ORDER BY SUM(oi.quantity * oi.unit_price) DESC LIMIT 1"
+  },
+  {
+    "id": "q51",
+    "category": "hard",
+    "difficulty": "medium",
+    "question": "How many customers have at least one high or urgent priority ticket?",
+    "gold_sql": "SELECT COUNT(DISTINCT customer_id) FROM support_tickets WHERE priority IN ('High', 'Urgent')"
+  },
+  {
+    "id": "q52",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "Which products have never been ordered? Return the product names.",
+    "gold_sql": "SELECT product_name FROM products WHERE product_id NOT IN (SELECT product_id FROM order_items)"
+  },
+  {
+    "id": "q53",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "What is the average revenue per customer among customers who have ordered?",
+    "gold_sql": "SELECT SUM(oi.quantity * oi.unit_price) / COUNT(DISTINCT o.customer_id) FROM order_items oi JOIN orders o ON o.order_id = oi.order_id WHERE o.status <> 'Cancelled'"
+  },
+  {
+    "id": "q54",
+    "category": "hard",
+    "difficulty": "hard",
+    "question": "How many orders contain more than 3 line items?",
+    "gold_sql": "SELECT COUNT(*) FROM (SELECT order_id FROM order_items GROUP BY order_id HAVING COUNT(*) > 3)"
+  },
+  {
+    "id": "q55",
+    "category": "hard",
+    "difficulty": "medium",
+    "question": "How many distinct customers placed an order in 2025?",
+    "gold_sql": "SELECT COUNT(DISTINCT customer_id) FROM orders WHERE strftime('%Y', order_date) = '2025'"
+  }
+]
