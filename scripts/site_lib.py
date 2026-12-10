@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import html
 import shutil
+import struct
+import zlib
 from pathlib import Path
 
 PORTFOLIO = "https://www.draketalley.ai"
@@ -45,7 +47,13 @@ p{margin:10px 0}.sub{color:var(--muted);margin:0 0 18px;max-width:760px}
 .stat .s{font:11px ui-monospace,Menlo,monospace;color:var(--warn);margin-top:8px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin:16px 0}
 .card h3{margin-top:0}
-.tbl{overflow-x:auto;margin:16px 0;border:1px solid var(--border);border-radius:10px}
+.tbl-wrap{margin:16px 0}
+.tbl-hint{display:none;font:12px ui-monospace,Menlo,monospace;color:var(--muted);margin:0 0 8px}
+.tbl-frame{position:relative;border:1px solid var(--border);border-radius:10px}
+.tbl-frame::after{content:"";position:absolute;top:0;right:0;bottom:0;width:48px;pointer-events:none;border-radius:0 10px 10px 0;background:linear-gradient(to right,rgba(5,7,12,0),rgba(5,7,12,.72) 45%,#05070c);opacity:0;transition:opacity .15s;z-index:1}
+.tbl-frame.has-overflow::after{opacity:1}
+.tbl-frame.scrolled-end::after{opacity:0}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px}
 table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
 th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
 th{background:var(--card);color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
@@ -55,15 +63,50 @@ code{font-size:.92em;background:#0d1424;padding:1px 5px;border-radius:4px}pre co
 figure{margin:18px 0}figcaption{color:var(--muted);font-size:13px;margin-top:8px}
 svg{display:block;max-width:100%;height:auto}
 .fig{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;overflow:hidden}
-.fig img{display:block;width:100%;height:auto;border-radius:6px;background:#fff}
+.fig img{display:block;width:100%;height:auto;border-radius:6px;background:var(--card)}
 .bars{margin:14px 0 4px}.br{display:grid;grid-template-columns:minmax(120px,240px) 1fr 76px;gap:12px;align-items:center;margin:9px 0}
 .bl{font:13.5px ui-monospace,Menlo,monospace;color:#c9d2e4}.bt{background:#0f1730;border-radius:5px;height:20px;overflow:hidden}.bf{height:100%;border-radius:5px}.bv{font:14px ui-monospace,Menlo,monospace;text-align:right}
 th,td{min-width:64px}
 .desk{display:block}.mob{display:none}
 .two{display:grid;gap:18px;grid-template-columns:1fr 1fr}
 ul.tight{padding-left:20px;margin:8px 0}ul.tight li{margin:5px 0}
+.try{display:grid;gap:14px}
+.try label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.try select{width:100%;max-width:100%;background:#0d1424;color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font:14px/1.4 inherit}
+.try .meta{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
+.try .tag{display:inline-block;font:12px ui-monospace,Menlo,monospace;padding:2px 8px;border:1px solid #2a3552;border-radius:6px;color:var(--muted)}
+.try .tag.ok{color:var(--ok);border-color:#2a4d3d}
+.try .tag.bad{color:var(--bad);border-color:#4d2a32}
+.try .tag.warn{color:var(--warn);border-color:#4d3d2a}
+.try .field{margin:12px 0 0}
+.try .field .lbl{font:12px ui-monospace,Menlo,monospace;color:var(--muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.try pre{margin:0}
 footer{border-top:1px solid var(--border);padding:28px 0 44px;color:var(--muted);font-size:14px}
-@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.stat{padding:12px}.stat .v{font-size:22px}.br{grid-template-columns:1fr 70px;gap:4px 10px}.bl{grid-column:1/-1}.desk{display:none}.mob{display:block}.two{grid-template-columns:1fr}header.hero{padding:36px 0 24px}nav .brand{display:none}h2{font-size:21px}}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.stat{padding:12px}.stat .v{font-size:22px}.br{grid-template-columns:1fr 70px;gap:4px 10px}.bl{grid-column:1/-1}.desk{display:none}.mob{display:block}.two{grid-template-columns:1fr}header.hero{padding:36px 0 24px}nav .brand{display:none}h2{font-size:21px}.tbl-hint{display:block}}
+"""
+
+TBL_SCRIPT = """
+(function(){
+  function sync(frame){
+    var el = frame.querySelector('.tbl');
+    if(!el) return;
+    var overflow = el.scrollWidth > el.clientWidth + 1;
+    frame.classList.toggle('has-overflow', overflow);
+    frame.classList.toggle('scrolled-end', !overflow || el.scrollLeft + el.clientWidth >= el.scrollWidth - 2);
+  }
+  function init(){
+    document.querySelectorAll('.tbl-frame').forEach(function(frame){
+      var el = frame.querySelector('.tbl');
+      sync(frame);
+      if(el) el.addEventListener('scroll', function(){ sync(frame); }, {passive:true});
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  window.addEventListener('resize', function(){
+    document.querySelectorAll('.tbl-frame').forEach(sync);
+  });
+})();
 """
 
 
@@ -71,12 +114,12 @@ def pill(text="Synthetic data"):
     return f'<span class="pill">{esc(text)}</span>'
 
 
-def stat(value, label, synthetic=True):
+def stat(value, label, synthetic=False):
     s = '<div class="s">Synthetic data</div>' if synthetic else ""
     return f'<div class="stat"><div class="v">{esc(str(value))}</div><div class="k">{label}</div>{s}</div>'
 
 
-def stats(items, synthetic=True):
+def stats(items, synthetic=False):
     return '<div class="grid">' + "".join(stat(v, k, synthetic) for v, k in items) + "</div>"
 
 
@@ -87,18 +130,22 @@ def table(headers, rows, numeric=()):
         body += "<tr>" + "".join(
             f'<td class="{"n" if i in numeric else ""}">{c}</td>' for i, c in enumerate(r)
         ) + "</tr>"
-    return f'<div class="tbl"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+    return (
+        '<div class="tbl-wrap">'
+        '<div class="tbl-hint">Swipe sideways to see more columns</div>'
+        '<div class="tbl-frame">'
+        f'<div class="tbl"><table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table></div>'
+        "</div></div>"
+    )
 
 
 def code(text):
     return f"<pre><code>{esc(text)}</code></pre>"
 
 
-def fig_img(src, alt, caption):
-    return (
-        f'<figure><div class="fig"><img src="{esc(src)}" alt="{esc(alt)}"></div>'
-        f"<figcaption>{caption} {pill()}</figcaption></figure>"
-    )
+def fig_img(src, alt, caption=""):
+    cap = f"<figcaption>{caption}</figcaption>" if caption else ""
+    return f'<figure><div class="fig"><img src="{esc(src)}" alt="{esc(alt)}"></div>{cap}</figure>'
 
 
 def hbar(items, vmax=None, title="", unit="", fmt="{:g}", label_w=None, width=None):
@@ -117,9 +164,10 @@ def hbar(items, vmax=None, title="", unit="", fmt="{:g}", label_w=None, width=No
     return f'<div class="bars" role="img" aria-label="{esc(title)}">' + "".join(rows) + "</div>"
 
 
-def chart_card(title, svg, caption=""):
+def chart_card(title, svg, caption="", synthetic=False):
     cap = f'<p class="sub" style="margin:10px 0 0">{caption}</p>' if caption else ""
-    return f'<div class="card"><h3>{title}{pill()}</h3>{svg}{cap}</div>'
+    tag = pill() if synthetic else ""
+    return f'<div class="card"><h3>{title}{tag}</h3>{svg}{cap}</div>'
 
 
 def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order=None):
@@ -194,9 +242,10 @@ def flow(nodes, edges, cols=3, node_w=210, node_h=70, gx=56, gy=46, mobile_order
     return f'<div class="fig"><div class="desk">{build("d")}</div><div class="mob">{"".join(mp)}</div></div>'
 
 
-def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links=()):
+def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links=(), extra_head="", extra_body="", nav_extra=()):
     gh = f"https://github.com/cdtalley/{repo}"
     links = "".join(f'<a class="btn" href="{esc(u)}">{esc(t)}</a>' for t, u in extra_links)
+    nav = "".join(f'<a href="{esc(u)}">{esc(t)}</a>' for t, u in nav_extra)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -204,10 +253,12 @@ def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links
 <meta name="description" content="{esc(desc)}">
 <meta name="theme-color" content="#05070c">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}">
-<style>{CSS}</style></head>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>{CSS}</style>{extra_head}</head>
 <body>
 <nav><div class="wrap"><a class="brand" href="{PORTFOLIO}">{AUTHOR}</a>
-<div class="l"><a href="#results">Results</a><a href="#run">Run it</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
+<div class="l"><a href="#results">Results</a>{nav}<a href="#run">Run it</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
 <header class="hero"><div class="wrap">
 <div class="kicker">{esc(kicker or repo)}</div>
 <h1>{esc(tagline)}</h1>
@@ -219,8 +270,9 @@ def page(*, repo, title, tagline, lede, sections, desc, kicker=None, extra_links
 </div></main>
 <footer><div class="wrap">Built by {AUTHOR}. Every result on this page comes from running the code in
 <a href="{gh}">{repo}</a> on <strong>synthetic data</strong>; no client data is involved.
-This page is generated at deploy time by <code>scripts/build_site.py</code> from the committed output in <code>docs/</code>.
 &middot; <a href="{PORTFOLIO}">draketalley.ai</a></div></footer>
+<script>{TBL_SCRIPT}</script>
+{extra_body}
 </body></html>"""
 
 
@@ -230,9 +282,59 @@ def section(id_, heading, body, sub="", synthetic=False):
     return f'<section id="{id_}"><h2>{heading}{p}</h2>{s}{body}</section>'
 
 
-def write_site(out: Path, html_text: str, copy=()):
+def _png_chunk(tag: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+
+def _solid_png(size: int, rgba: tuple[int, int, int, int]) -> bytes:
+    r, g, b, a = rgba
+    raw = b""
+    row = bytes([0]) + bytes([r, g, b, a]) * size
+    raw = row * size
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
+        + _png_chunk(b"IDAT", zlib.compress(raw, 9))
+        + _png_chunk(b"IEND", b"")
+    )
+
+
+def _ico_from_png(png: bytes) -> bytes:
+    # ICONDIR + one ICONDIRENTRY pointing at an embedded PNG (Vista+ ICO).
+    return (
+        struct.pack("<HHH", 0, 1, 1)
+        + struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png), 22)
+        + png
+    )
+
+
+def make_favicon_bytes() -> tuple[bytes, bytes]:
+    """Return (favicon.ico bytes, favicon.svg text bytes) matching the dark theme."""
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<rect width="32" height="32" rx="7" fill="#0a0f1a"/>
+<rect x="3" y="3" width="26" height="26" rx="5" fill="none" stroke="#1a2236" stroke-width="2"/>
+<path d="M8 22V10h4.2c2.8 0 4.5 1.5 4.5 3.7 0 1.5-.8 2.7-2.2 3.3L18.8 22h-3.1l-3.7-4.6H11V22H8zm3-7.2h1.1c1.2 0 1.9-.6 1.9-1.5s-.7-1.5-1.9-1.5H11v3z" fill="#6d9bff"/>
+<rect x="20" y="10" width="4" height="12" rx="1" fill="#6cc59a"/>
+</svg>
+"""
+    # 32x32 solid accent square as a compact fallback ICO when SVG is unavailable.
+    png = _solid_png(32, (109, 155, 255, 255))
+    return _ico_from_png(png), svg.encode("utf-8")
+
+
+def write_site(out: Path, html_text: str, copy=(), extra_files=()):
     out.mkdir(parents=True, exist_ok=True)
     (out / "index.html").write_text(html_text, encoding="utf-8")
     (out / "img").mkdir(exist_ok=True)
     for src in copy:
         shutil.copy(src, out / "img" / Path(src).name)
+    ico, svg = make_favicon_bytes()
+    (out / "favicon.ico").write_bytes(ico)
+    (out / "favicon.svg").write_bytes(svg)
+    for name, data in extra_files:
+        path = out / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(data, bytes):
+            path.write_bytes(data)
+        else:
+            path.write_text(data, encoding="utf-8")
