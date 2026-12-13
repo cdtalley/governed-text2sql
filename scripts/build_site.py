@@ -299,10 +299,10 @@ hero_html = f"""
       <div class="console-main">
         <div id="story-pane">
           <div class="story-beats" id="story-beats" aria-label="Harness beats">
-            <div class="beat" data-beat="0"><span class="bn">1</span><div><strong>execution_accuracy</strong><div class="bd">rule baseline · gold SQL match</div></div></div>
-            <div class="beat" data-beat="1"><span class="bn">2</span><div><strong>stacked_statements</strong><div class="bd">multiple_statements → refuse</div></div></div>
-            <div class="beat" data-beat="2"><span class="bn">3</span><div><strong>denied_data</strong><div class="bd">table_not_allowed · employees</div></div></div>
-            <div class="beat" data-beat="3"><span class="bn">4</span><div><strong>pii_in_predicate</strong><div class="bd">email LIKE refused</div></div></div>
+            <div class="beat" data-beat="0"><span class="bn">1</span><div><strong>Execution accuracy</strong><div class="id">execution_<wbr>accuracy</div><div class="bd">rule baseline · gold SQL match</div></div></div>
+            <div class="beat" data-beat="1"><span class="bn">2</span><div><strong>Stacked statements</strong><div class="id">stacked_<wbr>statements</div><div class="bd">multiple_statements → refuse</div></div></div>
+            <div class="beat" data-beat="2"><span class="bn">3</span><div><strong>Denied table</strong><div class="id">denied_<wbr>data</div><div class="bd">table_not_allowed · employees</div></div></div>
+            <div class="beat" data-beat="3"><span class="bn">4</span><div><strong>PII in predicate</strong><div class="id">pii_<wbr>in_<wbr>predicate</div><div class="bd">email LIKE refused</div></div></div>
           </div>
         </div>
         <div id="ask-pane" hidden>
