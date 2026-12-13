@@ -2,10 +2,16 @@
 
 **[Live demo: https://governed-text2sql.vercel.app](https://governed-text2sql.vercel.app)** (results from this repo's committed synthetic-data run)
 
+[![Live demo page: top of the page, desktop](docs/demo-screenshot.png)](https://governed-text2sql.vercel.app)
+
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 **A natural-language-to-SQL agent that business users can ask anything and that cannot hurt production data.** Every query is parsed with `sqlglot`, checked against an allowlist, rewritten to be safe, and executed on a read-only database connection that enforces the same rules a second time. Accuracy is measured, not claimed: execution accuracy on 55 hand-written questions, and a block rate on 66 injection attempts.
+
+## In plain language
+
+Business users want to ask a database questions in plain English, but letting an AI write database commands is risky: it could delete data or reveal salaries and personal details. This project puts two independent checks between the AI and the data: one reads every command before it runs, and the other is a read-only database connection. On a synthetic database none of 66 attack attempts caused harm, and on the read-only connection alone 10 of them would have leaked personal data. A simple built-in baseline answered 43 of 55 test questions correctly, and no AI model has been scored yet. That is the difference between a self-serve analytics tool a security team can approve and a security incident.
 
 ## The problem
 
