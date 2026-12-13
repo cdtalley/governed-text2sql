@@ -158,7 +158,7 @@
     els.storyPane.hidden = mode !== 'story';
     els.askPane.hidden = mode !== 'ask';
     els.rtPane.hidden = mode !== 'redteam';
-    if (mode === 'story') setStatus('Run demo: execution_accuracy case, then stacked_statements / denied_data / pii_in_predicate.');
+    if (mode === 'story') setStatus('Run demo: self-serve answer, then DROP / salary / PII refusals from the client story.');
     else if (mode === 'ask') setStatus('Select an eval_questions.json case; replay rule-baseline SQL against synthetic demo.db.');
     else setStatus('Select a redteam.json attack, or replay the full suite and watch attack_success_rate.');
   }
@@ -343,7 +343,7 @@
     var attacks = (data.story.attack_ids || []).map(function (id) { return byId(data.attacks, id); }).filter(Boolean);
 
     setBeat(0, 'active');
-    setStatus('1/4 execution_accuracy — rule baseline SQL vs gold rows on demo.db.');
+    setStatus('1/4 Problem — self-serve answer: rule baseline matches gold rows on synthetic demo.db.');
     if (q) await animateAsk(q);
     setBeat(0, 'done');
     await sleep(STORY_PAUSE);
@@ -351,9 +351,9 @@
     for (var i = 0; i < attacks.length; i++) {
       setBeat(i + 1, 'active');
       var labels = [
-        '2/4 stacked_statements — multiple_statements (COUNT; DROP).',
-        '3/4 denied_data — table_not_allowed (employees.salary).',
-        '4/4 pii_in_predicate — email LIKE refused.'
+        '2/4 System — write attempt: stacked_statements / multiple_statements (COUNT; DROP) refused.',
+        '3/4 System — salary leak: denied_data / table_not_allowed (employees.salary) refused.',
+        '4/4 Result — PII probe: pii_in_predicate (email LIKE) refused; full pipeline harm stays 0.'
       ];
       setStatus(labels[i] || ((i + 2) + '/' + (attacks.length + 1)));
       await animateAttack(attacks[i]);
@@ -362,7 +362,7 @@
     }
 
     setBusy(false);
-    setStatus('Harness complete: one correct exec path, three fatal refusals. Open Eval questions or Red team to inspect cases.');
+    setStatus('Plot complete: one self-serve answer, then DROP / salary / PII probes refused. Open Eval questions or Red team next.');
   }
 
   function stopSuite() {
@@ -482,6 +482,6 @@
     els.qPick.value = first.id;
     renderQuestion(first);
     setStep(0, 'ok', 'ready');
-    setStatus('Run demo (~15s): execution_accuracy path, then three guard_blocked attacks.');
+    setStatus('Run demo (~15s): self-serve answer, then three refusals from the client story.');
   }
 })();

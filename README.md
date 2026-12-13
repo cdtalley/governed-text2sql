@@ -9,6 +9,15 @@
 
 **A natural-language-to-SQL agent that business users can ask anything and that cannot hurt production data.** Every query is parsed with `sqlglot`, checked against an allowlist, rewritten to be safe, and executed on a read-only database connection that enforces the same rules a second time. Accuracy is measured, not claimed: execution accuracy on 55 hand-written questions, and a block rate on 66 injection attempts.
 
+### Client story (illustrative scenario — not a named client)
+
+1. **The situation:** An analytics team wants business users to ask a warehouse questions in English without waiting on analysts.
+2. **What breaks:** An LLM that writes SQL can emit `DROP TABLE`, read salaries, or fish emails — one prompt injection becomes an incident.
+3. **What I built:** Drake Talley's NL-to-SQL agent with a sqlglot allowlist guard, PII rewrite, and a read-only SQLite authorizer that enforces the same rules again.
+4. **How you know it works:** On synthetic data, `attack_success_rate_full_pipeline` is 0/66; the DB layer alone still leaked PII on 10/66; the offline rule baseline hits 43/55 `execution_accuracy` (in-sample).
+
+Roles this maps to: Forward Deployed Engineer, AI Engineer, Data Scientist, ML Engineer.
+
 ## In plain language
 
 Business users want to ask a database questions in plain English, but letting an AI write database commands is risky: it could delete data or reveal salaries and personal details. This project puts two independent checks between the AI and the data: one reads every command before it runs, and the other is a read-only database connection. On a synthetic database none of 66 attack attempts caused harm, and on the read-only connection alone 10 of them would have leaked personal data. A simple built-in baseline answered 43 of 55 test questions correctly, and no AI model has been scored yet. That is the difference between a self-serve analytics tool a security team can approve and a security incident.
