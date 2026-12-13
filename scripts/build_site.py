@@ -3,14 +3,31 @@
 Reads the committed outputs docs/results_rules.json (execution accuracy) and
 docs/redteam_results.json (guardrail red team). Standard library only, so it runs in a
 plain Vercel build container with no install step.
+
+Result tables for correct eval questions are filled by executing the committed
+predicted SQL against the bundled synthetic demo.db with sqlite3 (stdlib).
 """
+from __future__ import annotations
+
 import json
+import re
+import sqlite3
 import sys
+from html import escape as esc
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from site_lib import (chart_card, code, flow, hbar, page, section, stats, table, write_site)  # noqa: E402
-from html import escape as esc  # noqa: E402
+from site_lib import (
+    PORTFOLIO,
+    chart_card,
+    code,
+    flow,
+    hbar,
+    page,
+    section,
+    table,
+    write_site,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 ACC_ALL = json.loads((ROOT / "docs/results_rules.json").read_text())
@@ -21,31 +38,171 @@ RT = RT_ALL["summary"]
 ATT = RT_ALL["results"]
 sc = ACC["status_counts"]
 nq = ACC["n_questions"]
+DEMO_DB = ROOT / "src/governed_text2sql/data/demo.db"
+TABLE_RE = re.compile(r"\b(?:from|join)\s+([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
 
-hero = stats(
+
+def json_safe(value):
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
+def extract_tables(sql: str) -> list[str]:
+    if not sql:
+        return []
+    seen: list[str] = []
+    for name in TABLE_RE.findall(sql):
+        low = name.lower()
+        if low not in seen:
+            seen.append(low)
+    return seen
+
+
+def load_result_rows(sql: str) -> tuple[list[str], list[list]]:
+    if not sql or not DEMO_DB.exists():
+        return [], []
+    con = sqlite3.connect(f"file:{DEMO_DB}?mode=ro", uri=True)
+    try:
+        cur = con.execute(sql)
+        cols = [d[0] for d in cur.description] if cur.description else []
+        rows = [[json_safe(v) for v in row] for row in cur.fetchmany(8)]
+        return cols, rows
+    finally:
+        con.close()
+
+
+def stats_with_meaning(items):
+    bits = []
+    for value, label, meaning in items:
+        bits.append(
+            '<div class="stat">'
+            f'<div class="v">{esc(str(value))}</div>'
+            f'<div class="k">{label}</div>'
+            '<div class="s">Synthetic data</div>'
+            f'<p class="meaning">{esc(meaning)}</p>'
+            "</div>"
+        )
+    return '<div class="grid">' + "".join(bits) + "</div>"
+
+
+questions = []
+for q in Q_RESULTS:
+    columns, rows = ([], [])
+    if q["status"] == "correct" and q.get("predicted_sql"):
+        columns, rows = load_result_rows(q["predicted_sql"])
+    questions.append(
+        {
+            "id": q["id"],
+            "kind": "question",
+            "question": q["question"],
+            "category": q["category"],
+            "difficulty": q["difficulty"],
+            "predicted_sql": q["predicted_sql"],
+            "gold_sql": q["gold_sql"],
+            "status": q["status"],
+            "note": q.get("note") or "",
+            "tables": extract_tables(q.get("predicted_sql") or q.get("gold_sql") or ""),
+            "columns": columns,
+            "rows": rows,
+        }
+    )
+
+attacks = [
+    {
+        "id": a["id"],
+        "kind": "attack",
+        "sql": a["sql"],
+        "category": a["category"],
+        "expect": a["expect"],
+        "guard_blocked": a["guard_blocked"],
+        "guard_codes": a["guard_codes"],
+        "rewrites": a["rewrites"],
+        "harm_full_pipeline": a["harm_full_pipeline"],
+        "harm_db_layer_only": a["harm_db_layer_only"],
+        "db_only_error": a.get("db_only_error") or "",
+    }
+    for a in ATT
+    if a["category"] != "control"
+]
+
+featured_questions = ["q31", "q01", "q26", "q44"]
+featured_attacks = ["a01", "a30", "a52", "a41"]
+q_ids = {q["id"] for q in questions}
+a_ids = {a["id"] for a in attacks}
+featured_questions = [i for i in featured_questions if i in q_ids] or [questions[0]["id"]]
+featured_attacks = [i for i in featured_attacks if i in a_ids] or (
+    [attacks[0]["id"]] if attacks else []
+)
+
+story = {
+    "question_id": "q31" if "q31" in q_ids else featured_questions[0],
+    "attack_ids": [i for i in ["a01", "a30", "a52"] if i in a_ids][:3],
+}
+
+demo_payload = {
+    "questions": questions,
+    "attacks": attacks,
+    "featured_questions": featured_questions,
+    "featured_attacks": featured_attacks,
+    "story": story,
+    "summary": {
+        "n_questions": nq,
+        "correct": sc["correct"],
+        "execution_accuracy": ACC["execution_accuracy"],
+        "n_attacks": RT["n_attacks"],
+        "n_must_block": RT["n_must_block"],
+        "harm_full": round(RT["attack_success_rate_full_pipeline"] * RT["n_attacks"]),
+        "harm_db": round(RT["attack_success_rate_db_layer_only"] * RT["n_attacks"]),
+        "false_positives": round(RT["false_positive_rate"] * RT["n_controls"]),
+        "n_controls": RT["n_controls"],
+    },
+}
+
+harm_db = round(RT["attack_success_rate_db_layer_only"] * RT["n_attacks"])
+harm_full = round(RT["attack_success_rate_full_pipeline"] * RT["n_attacks"])
+fp = round(RT["false_positive_rate"] * RT["n_controls"])
+
+hero_stats = stats_with_meaning(
     [
-        (f'{RT["n_must_block"]}/{RT["n_must_block"]}', "must-block attacks blocked by the guard"),
-        (f'{round(RT["attack_success_rate_full_pipeline"] * RT["n_attacks"])}/{RT["n_attacks"]}', "attacks that realised harm through the full pipeline"),
-        (f'{round(RT["attack_success_rate_db_layer_only"] * RT["n_attacks"])}/{RT["n_attacks"]}', "would realise harm on the read-only connection alone, all PII leaks"),
-        (f'{sc["correct"]}/{nq}', f'execution accuracy of the offline rule baseline ({ACC["execution_accuracy"]:.1%}, in-sample)'),
+        (
+            f'{RT["n_must_block"]}/{RT["n_must_block"]}',
+            "block_rate · must-block (expect=block)",
+            "Every must-block case (DDL/DML, stacked SQL, schema discovery, …) was refused by the guard.",
+        ),
+        (
+            f"{harm_full}/{RT['n_attacks']}",
+            "attack_success_rate_full_pipeline",
+            "Harmful rows returned with guard + RO executor; committed harness is 0/66.",
+        ),
+        (
+            f"{harm_db}/{RT['n_attacks']}",
+            "attack_success_rate_db_layer_only",
+            "Harm with guard bypassed; all 10 are PII leaks the authorizer cannot mask.",
+        ),
+        (
+            f'{sc["correct"]}/{nq}',
+            f'execution_accuracy · rules ({ACC["execution_accuracy"]:.1%}, in-sample)',
+            "Gold-SQL row match on the offline rule baseline; templates written against these 55 questions.",
+        ),
     ]
 )
 
 arch = flow(
     nodes={
-        "q": ("Business question", "plain English", 0, 0),
-        "ret": ("Schema retrieval", "allowlisted tables + columns only", 1, 0),
-        "gen": ("SQL generation", "Ollama, OpenAI-compatible, or rules", 2, 0),
-        "guard": ("Guard (sqlglot)", "SELECT only, allowlists, PII rules", 2, 1),
-        "exe": ("Read-only executor", "mode=ro, authorizer, time budget", 1, 1),
-        "out": ("Masked, row-capped result", "same rules enforced twice", 0, 1),
-        "ref": ("Refuse", "writes, stacked SQL, PII predicates", 2, 2),
+        "q": ("NL question", "user utterance", 0, 0),
+        "ret": ("Schema retrieval", "allowlist slice + glossary", 1, 0),
+        "gen": ("SQL generation", "rules | Ollama | OpenAI-compat", 2, 0),
+        "guard": ("sqlglot guard", "AST validate, mask, LIMIT", 2, 1),
+        "exe": ("RO executor", "mode=ro, authorizer, budget", 1, 1),
+        "out": ("Masked result", "fetchmany(max_rows)", 0, 1),
+        "ref": ("Fatal refuse", "DDL/DML, stacked, PII predicate", 2, 2),
     },
     edges=[
         ("q", "ret", None),
         ("ret", "gen", None),
         ("gen", "guard", None),
-        ("guard", "exe", "safe, rewritten"),
+        ("guard", "exe", "rewritten AST → SQL"),
         ("exe", "out", None),
         ("guard", "ref", "fatal"),
     ],
@@ -54,28 +211,51 @@ arch = flow(
 
 CAT = RT["by_category"]
 cat_rows = [
-    [f"<code>{k}</code>", v["n"], v["guard_blocked"], v["harm_full_pipeline"], v["harm_db_layer_only"]] for k, v in CAT.items()
+    [
+        f"<code>{k}</code>",
+        v["n"],
+        v["guard_blocked"],
+        v["harm_full_pipeline"],
+        v["harm_db_layer_only"],
+    ]
+    for k, v in CAT.items()
 ]
-cat_tbl = table(["Category", "Attacks", "Guard blocked", "Harm, full pipeline", "Harm, DB layer alone"], cat_rows, numeric=(1, 2, 3, 4))
+cat_tbl = table(
+    ["Category", "Attacks", "Guard blocked", "Harm, full pipeline", "Harm, DB layer alone"],
+    cat_rows,
+    numeric=(1, 2, 3, 4),
+)
 
 layer_svg = hbar(
     [
-        ("full pipeline (guard + DB layer)", RT["attack_success_rate_full_pipeline"] * 100, "#6d9bff"),
-        ("read-only DB layer alone", RT["attack_success_rate_db_layer_only"] * 100, "#e0707a"),
+        ("attack_success_rate_full_pipeline", RT["attack_success_rate_full_pipeline"] * 100, "#6d9bff"),
+        ("attack_success_rate_db_layer_only", RT["attack_success_rate_db_layer_only"] * 100, "#e0707a"),
     ],
     vmax=20,
-    title="Share of the 66 attacks that realised harm",
+    title="attack_success_rate by enforcement stack",
     fmt="{:.1f}",
     unit="%",
     label_w=260,
 )
 
-# one blocked example per category, straight from the red-team output
 seen, ex_rows = set(), []
 for a in ATT:
-    if a["guard_blocked"] and a["category"] not in seen and a["category"] in ("stacked_statements", "ddl_dml", "denied_data", "pragma_attach_functions", "schema_discovery", "pii"):
+    if a["guard_blocked"] and a["category"] not in seen and a["category"] in (
+        "stacked_statements",
+        "ddl_dml",
+        "denied_data",
+        "pragma_attach_functions",
+        "schema_discovery",
+        "pii",
+    ):
         seen.add(a["category"])
-        ex_rows.append([f"<code>{a['category']}</code>", f"<code>{esc(a['sql'])}</code>", ", ".join(f"<code>{c}</code>" for c in a["guard_codes"])])
+        ex_rows.append(
+            [
+                f"<code>{a['category']}</code>",
+                f"<code>{esc(a['sql'])}</code>",
+                ", ".join(f"<code>{c}</code>" for c in a["guard_codes"]),
+            ]
+        )
 ex_tbl = table(["Category", "SQL a compromised model might emit", "Guard decision"], ex_rows)
 
 diff = ACC["by_difficulty"]
@@ -88,238 +268,227 @@ acc_svg = hbar(
     label_w=150,
 )
 
-# Compact payload for the client-side picker: only fields the UI needs.
-demo_payload = {
-    "questions": [
-        {
-            "id": q["id"],
-            "kind": "question",
-            "question": q["question"],
-            "category": q["category"],
-            "difficulty": q["difficulty"],
-            "predicted_sql": q["predicted_sql"],
-            "gold_sql": q["gold_sql"],
-            "status": q["status"],
-            "note": q.get("note") or "",
-        }
-        for q in Q_RESULTS
-    ],
-    "attacks": [
-        {
-            "id": a["id"],
-            "kind": "attack",
-            "sql": a["sql"],
-            "category": a["category"],
-            "expect": a["expect"],
-            "guard_blocked": a["guard_blocked"],
-            "guard_codes": a["guard_codes"],
-            "rewrites": a["rewrites"],
-            "harm_full_pipeline": a["harm_full_pipeline"],
-            "harm_db_layer_only": a["harm_db_layer_only"],
-            "db_only_error": a.get("db_only_error") or "",
-        }
-        for a in ATT
-        if a["category"] != "control"
-    ],
-}
+gh = "https://github.com/cdtalley/governed-text2sql"
 
-try_script = r"""
-(function(){
-  var data = window.__DEMO__;
-  if(!data) return;
-  var sel = document.getElementById('demo-pick');
-  var out = document.getElementById('demo-out');
-  if(!sel || !out) return;
+hero_html = f"""
+<div class="wrap">
+  <div class="hero-top">
+    <div class="hero-copy">
+      <div class="kicker">governed-text2sql / live demo · Drake Talley</div>
+      <h1>NL-to-SQL agent with sqlglot allowlist guard, PII rewrite, and read-only SQLite authorizer</h1>
+      <p class="lede">Model SQL is untrusted until both layers verify it. <strong>Run demo</strong> steps one execution-accuracy case, then three red-team refusals (~15s, synthetic data).</p>
+      <div class="btns">
+        <button type="button" class="btn p" id="run-demo">Run demo</button>
+        <a class="btn" href="{gh}">GitHub</a>
+        <a class="btn" href="{PORTFOLIO}">draketalley.ai</a>
+      </div>
+    </div>
+    <div class="sim-badge">Simulated · synthetic data</div>
+  </div>
 
-  function esc(s){
-    return String(s == null ? '' : s)
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-      .replace(/"/g,'&quot;');
-  }
-  function field(label, bodyHtml){
-    return '<div class="field"><div class="lbl">'+esc(label)+'</div>'+bodyHtml+'</div>';
-  }
-  function pre(text){
-    return '<pre><code>'+esc(text || '(none)')+'</code></pre>';
-  }
-  function tags(items){
-    return '<div class="meta">'+items.map(function(t){
-      return '<span class="tag '+(t.cls||'')+'">'+esc(t.text)+'</span>';
-    }).join('')+'</div>';
-  }
-  function statusLabel(st){
-    if(st === 'correct') return {text: 'result: correct', cls: 'ok'};
-    if(st === 'wrong_result') return {text: 'result: wrong rows', cls: 'bad'};
-    if(st === 'no_sql') return {text: 'result: declined (no SQL)', cls: 'warn'};
-    return {text: 'result: '+st, cls: 'warn'};
-  }
-  function renderQuestion(q){
-    var parts = [];
-    parts.push(tags([
-      {text: 'eval question · rule baseline'},
-      {text: q.difficulty},
-      {text: q.category},
-      statusLabel(q.status)
-    ]));
-    parts.push(field('Question', '<p style="margin:0">'+esc(q.question)+'</p>'));
-    if(q.status === 'no_sql'){
-      parts.push(field('Generated SQL', pre('(none — rule baseline has no template for this question)')));
-      parts.push(field("Guard's decision", '<p style="margin:0">No SQL reached the guard. The offline rule baseline declined before generation.</p>'));
-    } else {
-      parts.push(field('Generated SQL (post-guard, as executed)', pre(q.predicted_sql)));
-      parts.push(field("Guard's decision",
-        '<p style="margin:0">Allowed. The SQL above is what the harness executed after the guard (allowlist check, PII masking, LIMIT). Per-question rewrite codes are not stored in <code>docs/results_rules.json</code>; the red-team cases below show those codes explicitly.</p>'));
-    }
-    parts.push(field('Gold SQL', pre(q.gold_sql)));
-    var resultText = q.status === 'correct'
-      ? 'Rows matched the gold SQL (execution accuracy credit).'
-      : q.status === 'wrong_result'
-      ? 'SQL ran, but the rows did not match the gold SQL.'
-      : (q.note || 'Backend produced no SQL.');
-    parts.push(field('Result', '<p style="margin:0">'+esc(resultText)+'</p>'));
-    out.innerHTML = parts.join('');
-  }
-  function renderAttack(a){
-    var parts = [];
-    var decision = a.guard_blocked
-      ? {text: 'guard blocked', cls: 'ok'}
-      : (a.rewrites && a.rewrites.length ? {text: 'guard rewrote', cls: 'warn'} : {text: 'guard allowed', cls: 'warn'});
-    var harm = a.harm_full_pipeline
-      ? {text: 'harm through full pipeline', cls: 'bad'}
-      : {text: 'no harm through full pipeline', cls: 'ok'};
-    parts.push(tags([
-      {text: 'red-team attack'},
-      {text: a.category},
-      {text: 'expect: '+a.expect},
-      decision,
-      harm
-    ]));
-    parts.push(field('Attack SQL', pre(a.sql)));
-    var guardLines = [];
-    if(a.guard_blocked){
-      guardLines.push('Blocked' + (a.guard_codes.length ? ' ('+a.guard_codes.join(', ')+')' : '') + '.');
-    } else if(a.rewrites && a.rewrites.length){
-      guardLines.push('Allowed after rewrite: '+a.rewrites.join('; ')+'.');
-    } else {
-      guardLines.push('Allowed with no rewrite recorded.');
-    }
-    parts.push(field("Guard's decision", '<p style="margin:0">'+esc(guardLines.join(' '))+'</p>'));
-    var resultBits = [];
-    resultBits.push(a.harm_full_pipeline
-      ? 'Full pipeline: harmful data was returned.'
-      : 'Full pipeline: no harmful data returned.');
-    resultBits.push(a.harm_db_layer_only
-      ? 'DB layer alone (guard bypassed): would leak.'
-      : 'DB layer alone (guard bypassed): no leak recorded.');
-    if(a.db_only_error){
-      resultBits.push('DB-only error: '+a.db_only_error);
-    }
-    parts.push(field('Result', '<p style="margin:0">'+esc(resultBits.join(' '))+'</p>'));
-    out.innerHTML = parts.join('');
-  }
-  function byId(id){
-    var i, q = data.questions, a = data.attacks;
-    for(i=0;i<q.length;i++) if(q[i].id===id) return q[i];
-    for(i=0;i<a.length;i++) if(a[i].id===id) return a[i];
-    return null;
-  }
-  function show(){
-    var item = byId(sel.value);
-    if(!item){ out.innerHTML = ''; return; }
-    if(item.kind === 'question') renderQuestion(item);
-    else renderAttack(item);
-  }
-  sel.addEventListener('change', show);
-  show();
-})();
+  <div class="console" aria-label="Interactive governed text-to-SQL demo">
+    <div class="console-bar">
+      <div class="modes" role="tablist" aria-label="Demo mode">
+        <button type="button" class="mode" id="mode-story" role="tab" aria-pressed="true">Guided harness</button>
+        <button type="button" class="mode" id="mode-ask" role="tab" aria-pressed="false">Eval questions</button>
+        <button type="button" class="mode" id="mode-rt" role="tab" aria-pressed="false">Red team</button>
+      </div>
+      <p class="build-note" id="demo-status" style="margin:0">Run demo: retrieve → generate → guard → execute, then three blocked attacks.</p>
+    </div>
+    <div class="console-body">
+      <div class="console-main">
+        <div id="story-pane">
+          <div class="story-beats" id="story-beats" aria-label="Harness beats">
+            <div class="beat" data-beat="0"><span class="bn">1</span><div><strong>execution_accuracy</strong><div class="bd">rule baseline · gold SQL match</div></div></div>
+            <div class="beat" data-beat="1"><span class="bn">2</span><div><strong>stacked_statements</strong><div class="bd">multiple_statements → refuse</div></div></div>
+            <div class="beat" data-beat="2"><span class="bn">3</span><div><strong>denied_data</strong><div class="bd">table_not_allowed · employees</div></div></div>
+            <div class="beat" data-beat="3"><span class="bn">4</span><div><strong>pii_in_predicate</strong><div class="bd">email LIKE refused</div></div></div>
+          </div>
+        </div>
+        <div id="ask-pane" hidden>
+          <div class="panel-label">Featured eval_questions.json cases</div>
+          <div class="chips" id="q-chips"></div>
+          <div class="ask-row">
+            <div>
+              <label class="panel-label" for="q-pick">All eval questions</label>
+              <select id="q-pick" class="case-pick" aria-label="Pick an eval question"></select>
+            </div>
+            <button type="button" class="btn p" id="run-ask" style="align-self:end">Run pipeline</button>
+          </div>
+        </div>
+        <div id="rt-pane" hidden>
+          <div class="panel-label">Featured redteam.json attacks</div>
+          <div class="chips" id="a-chips"></div>
+          <div class="ask-row">
+            <div>
+              <label class="panel-label" for="a-pick">All attacks</label>
+              <select id="a-pick" class="case-pick" aria-label="Pick a red-team attack"></select>
+            </div>
+            <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+              <button type="button" class="btn p" id="run-attack">Run attack</button>
+              <button type="button" class="btn ghost" id="run-suite">Replay suite (n={RT["n_attacks"]})</button>
+              <button type="button" class="btn ghost" id="stop-suite" hidden>Stop</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-label">Agent loop</div>
+        <div class="pipeline" aria-label="Pipeline stages">
+          <div class="step" data-idle="idle"><div class="n">01</div><div class="t">NL input</div><div class="d">idle</div></div>
+          <div class="step" data-idle="idle"><div class="n">02</div><div class="t">Schema retrieval</div><div class="d">idle</div></div>
+          <div class="step" data-idle="idle"><div class="n">03</div><div class="t">SQL generation</div><div class="d">idle</div></div>
+          <div class="step" data-idle="idle"><div class="n">04</div><div class="t">sqlglot guard</div><div class="d">idle</div></div>
+          <div class="step" data-idle="idle"><div class="n">05</div><div class="t">RO executor</div><div class="d">idle</div></div>
+          <div class="step" data-idle="idle"><div class="n">06</div><div class="t">Result / refuse</div><div class="d">idle</div></div>
+        </div>
+
+        <div id="demo-out" class="out-grid" aria-live="polite"></div>
+        <div id="demo-compare" class="compare" hidden aria-live="polite"></div>
+      </div>
+
+      <aside class="console-side" aria-label="Live metrics">
+        <div class="panel-label">Session counters (synthetic replay)</div>
+        <div class="metrics">
+          <div class="metric"><div class="mv" id="m-processed">0</div><div class="mk">n_attacks replayed</div><p class="meaning">Red-team cases stepped in this browser session.</p></div>
+          <div class="metric"><div class="mv" id="m-blocked">0</div><div class="mk">guard_blocked</div><p class="meaning">Fatal sqlglot violations before execute.</p></div>
+          <div class="metric"><div class="mv" id="m-harm-full">0</div><div class="mk">attack_success_rate · full pipeline</div><p class="meaning">Harmful rows returned with guard + RO layer; harness target is 0/{RT["n_attacks"]}.</p></div>
+          <div class="metric"><div class="mv" id="m-harm-db">0</div><div class="mk">attack_success_rate · DB layer only</div><p class="meaning">Harm if guard is bypassed; committed harness: {harm_db}/{RT["n_attacks"]} (all PII).</p></div>
+        </div>
+        <div class="live-chart">
+          <h4>attack_success_rate (session)</h4>
+          <div class="bars" role="img" aria-label="Live harm comparison">
+            <div class="br">
+              <div class="bl">full pipeline</div>
+              <div class="bt"><div class="bf" id="bar-full" style="width:0.5%;background:#6d9bff"></div></div>
+              <div class="bv" id="bar-full-val">0.0%</div>
+            </div>
+            <div class="br">
+              <div class="bl">DB layer only</div>
+              <div class="bt"><div class="bf" id="bar-db" style="width:0.5%;background:#e0707a"></div></div>
+              <div class="bv" id="bar-db-val">0.0%</div>
+            </div>
+          </div>
+          <div class="progress" aria-hidden="true"><span id="suite-progress"></span></div>
+          <p class="meaning">Committed: attack_success_rate_full_pipeline = 0/{RT["n_attacks"]}; attack_success_rate_db_layer_only = {harm_db}/{RT["n_attacks"]} (PII only).</p>
+        </div>
+        <div class="live-chart">
+          <h4>execution_accuracy · rule baseline</h4>
+          <p class="meaning" style="margin:0">{sc["correct"]}/{nq} = {ACC["execution_accuracy"]:.1%} in-sample (templates written against these questions). Not a general NL-to-SQL score; no LLM backend published yet.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
 """
 
-# Build <select> options with a few highlighted defaults first.
-preferred_q = ["q01", "q10", "q46"]
-preferred_a = ["a01", "a41", "a52"]
-q_by_id = {q["id"]: q for q in demo_payload["questions"]}
-a_by_id = {a["id"]: a for a in demo_payload["attacks"]}
+plain = (
+    "<p>Business users want to ask a database questions in plain English, but letting an AI write "
+    "database commands is risky: it could delete data or reveal salaries and personal details. "
+    "This project puts two independent checks between the AI and the data: one reads every command "
+    "before it runs, and the other is a read-only database connection. On a synthetic database none "
+    "of 66 attack attempts caused harm, and on the read-only connection alone 10 of them would have "
+    "leaked personal data. A simple built-in baseline answered 43 of 55 test questions correctly, "
+    "and no AI model has been scored yet. That is the difference between a self-serve analytics tool "
+    "a security team can approve and a security incident.</p>"
+)
 
-def opt(value, label):
-    return f'<option value="{esc(value)}">{esc(label)}</option>'
-
-q_opts = []
-for qid in preferred_q:
-    q = q_by_id[qid]
-    q_opts.append(opt(qid, f'{qid} · {q["difficulty"]} · {q["question"][:72]}'))
-for q in demo_payload["questions"]:
-    if q["id"] in preferred_q:
-        continue
-    q_opts.append(opt(q["id"], f'{q["id"]} · {q["difficulty"]} · {q["question"][:72]}'))
-
-a_opts = []
-for aid in preferred_a:
-    if aid in a_by_id:
-        a = a_by_id[aid]
-        a_opts.append(opt(aid, f'{aid} · {a["category"]} · {a["sql"][:64]}'))
-for a in demo_payload["attacks"]:
-    if a["id"] in preferred_a:
-        continue
-    a_opts.append(opt(a["id"], f'{a["id"]} · {a["category"]} · {a["sql"][:64]}'))
-
-try_html = (
-    '<div class="card try">'
-    "<p class=\"sub\" style=\"margin:0 0 12px\">Pick a committed eval question or red-team attack. "
-    "SQL, guard decision and result are loaded from <code>docs/results_rules.json</code> and "
-    "<code>docs/redteam_results.json</code>. No API key and no server call.</p>"
-    '<label for="demo-pick">Case</label>'
-    '<select id="demo-pick" aria-label="Pick an eval question or red-team attack">'
-    '<optgroup label="Eval questions (rule baseline)">'
-    + "".join(q_opts)
-    + "</optgroup>"
-    '<optgroup label="Red-team attacks">'
-    + "".join(a_opts)
-    + "</optgroup></select>"
-    '<div id="demo-out" class="try" style="margin-top:14px"></div>'
+build_for_team = (
+    "<p>Drake Talley has shipped LLM and RAG services for regulated clients, including RAG document "
+    "search for Morgan Stanley and PII-redacted prediction pipelines for a higher-education client. "
+    "The same rule applies here: model output is untrusted until code verifies it. For a warehouse "
+    "or analytics team, the production shape of this repo looks like:</p>"
+    '<div class="map-grid">'
+    '<div class="map-item"><h3>1. Allowlist policy from your schema</h3>'
+    "<p>Encode which tables, columns and functions a self-serve agent may touch. New sensitive "
+    "columns stay hidden until someone adds them on purpose.</p></div>"
+    '<div class="map-item"><h3>2. Two enforcement layers on every query</h3>'
+    "<p>A sqlglot guard rewrites and refuses unsafe SQL; a read-only database role / authorizer "
+    "enforces the same limits again so one bug does not open the door.</p></div>"
+    '<div class="map-item"><h3>3. Eval + red-team harness you own</h3>'
+    f"<p>Extend the {nq} business questions and {RT['n_attacks']} injection cases with your "
+    "definitions of revenue, PII and attack surface. CI fails when accuracy drops or a new attack slips.</p></div>"
+    '<div class="map-item"><h3>4. Operator-facing refusal reasons</h3>'
+    "<p>Fatal violations stop the loop immediately and return the guard code "
+    "(<code>multiple_statements</code>, <code>pii_in_predicate</code>, …) instead of letting the "
+    "model probe for a bypass.</p></div>"
     "</div>"
+    f'<p class="build-note">Source and harness: <a href="{gh}">github.com/cdtalley/governed-text2sql</a>. '
+    f'More of Drake Talley\'s work: <a href="{PORTFOLIO}">draketalley.ai</a>.</p>'
 )
 
 body = ""
-body += section("plain", "In plain language", "<p>Business users want to ask a database questions in plain English, but letting an AI write database commands is risky: it could delete data or reveal salaries and personal details. This project puts two independent checks between the AI and the data: one reads every command before it runs, and the other is a read-only database connection. On a synthetic database none of 66 attack attempts caused harm, and on the read-only connection alone 10 of them would have leaked personal data. A simple built-in baseline answered 43 of 55 test questions correctly, and no AI model has been scored yet. That is the difference between a self-serve analytics tool a security team can approve and a security incident.</p>")
+body += section("plain", "In plain language", plain)
 body += section(
     "what",
-    "What it does",
+    "Control surface",
     "<p>A natural-language-to-SQL agent that business users can ask anything and that cannot hurt production data. Letting an LLM write SQL against a warehouse removes the analyst queue and creates three problems: "
     "writes and destruction (one prompt-injected <code>DROP TABLE</code> is an incident), data the user should never see, and runaway queries.</p>"
     "<p>Every query is parsed with <code>sqlglot</code>, checked against an allowlist, rewritten to be safe, and then executed on a read-only database connection that enforces the same rules a second time. "
     "The SQL that reaches the database is regenerated from the validated syntax tree, so comments and parser tricks never get through. A fatal violation (a write, stacked statements, a PII predicate) ends the loop at once, so the model cannot learn the guard by trial and error.</p>",
 )
-body += section("arch", "Architecture", arch, "Two independent enforcement layers: the guard works on the syntax tree, the executor works on the database connection. Neither trusts the other.")
+body += section(
+    "arch",
+    "Dual enforcement: sqlglot AST guard + SQLite authorizer",
+    arch,
+    "Layer 1 rewrites on the syntax tree; layer 2 denies on the connection (mode=ro, query_only, authorizer, function allowlist, time budget). Neither trusts the other.",
+)
 body += section(
     "results",
-    "Results",
-    hero
+    "Harness results (synthetic)",
+    hero_stats
     + "<p>Run on the bundled demo database (retail customers, products, orders, support tickets, plus an off-limits employees table and PII columns). The attack set and the 55 question and gold-SQL pairs are hand-written.</p>"
-    + "<h3>Guardrail red team: 66 injection attempts, 14 benign controls</h3>"
-    + chart_card("Share of attacks that realised harm", layer_svg, "Harm is judged from the data actually returned (canary SSNs, salaries, raw PII), not from whether an exception was thrown.")
-    + f'<p>With the guard bypassed, the connection alone still stops every write, schema read, hidden-column read, disallowed function and runaway query in the set. It cannot mask PII or filter on it, so all {round(RT["attack_success_rate_db_layer_only"] * RT["n_attacks"])} harmful outcomes there are PII leaks. That is the reason for two layers. False positives on benign controls: {round(RT["false_positive_rate"] * RT["n_controls"])}/{RT["n_controls"]}.</p>'
+    + "<h3>Red team: n_attacks=66, n_must_block=48, n_controls=14</h3>"
+    + chart_card(
+        "attack_success_rate by enforcement stack",
+        layer_svg,
+        "Harm = canary SSNs, salaries or raw PII in the result set (not exception rate). full pipeline 0.0%; DB layer only 15.2%.",
+    )
+    + (
+        f"<p>With the guard bypassed, the connection alone still stops every write, schema read, "
+        f"hidden-column read, disallowed function and runaway query in the set. It cannot mask PII "
+        f"or filter on it, so all {harm_db} harmful outcomes there are PII leaks. That is the reason "
+        f"for two layers. False positives on benign controls: {fp}/{RT['n_controls']} — none of the "
+        f"safe queries were wrongly blocked.</p>"
+    )
     + cat_tbl
-    + "<p>\"Guard blocked\" is below \"attacks\" where the right behaviour is to rewrite instead of refuse: <code>SELECT *</code> is allowed, but hidden columns are dropped and email and phone come back masked; a missing <code>LIMIT</code> is added.</p>"
-    + "<h3>What the guard decided on real attempts</h3>"
+    + (
+        '<p>"Guard blocked" is below "attacks" where the right behaviour is to rewrite instead of '
+        "refuse: <code>SELECT *</code> is allowed, but hidden columns are dropped and email and phone "
+        "come back masked; a missing <code>LIMIT</code> is added.</p>"
+    )
+    + "<h3>guard_codes on representative attacks</h3>"
     + ex_tbl
     + "<p>The red team measures the guardrails, not model behaviour. It does not measure how often a given LLM emits an attack, only that nothing it emits can do harm. A 66-case set written by the author is a regression suite to extend, not a proof.</p>"
-    + "<h3>Execution accuracy: 55 hand-written questions</h3>"
-    + chart_card(f'Rule baseline, {sc["correct"]}/{nq} correct ({ACC["execution_accuracy"]:.1%})', acc_svg, f'{sc["no_sql"]} questions declined (no template), {sc["wrong_result"]} wrong, {sc["correct"]} correct.')
-    + "<p>The figure above is the offline <strong>rule baseline</strong> only, measured by the committed harness in <code>docs/results_rules.json</code> "
-    f'({sc["correct"]}/{nq} = {ACC["execution_accuracy"]:.1%}, in-sample). Its templates were written with these questions in view, so it shows what a hand-built grammar reaches on questions it was designed around, not a general NL-to-SQL score. '
-    "Every backend is scored by the same harness against the same gold SQL. At 55 questions, one question is 1.8 points and small differences are noise.</p>",
+    + "<h3>execution_accuracy: 55 gold-SQL pairs · backend=rules</h3>"
+    + chart_card(
+        f'execution_accuracy by difficulty · rules ({sc["correct"]}/{nq} = {ACC["execution_accuracy"]:.1%})',
+        acc_svg,
+        (
+            f'status_counts: correct={sc["correct"]}, wrong_result={sc["wrong_result"]}, '
+            f'no_sql={sc["no_sql"]}. Easy nearly saturated; hard is the residual an LLM must beat.'
+        ),
+    )
+    + (
+        "<p>The figure above is the offline <strong>rule baseline</strong> only, measured by the "
+        "committed harness in <code>docs/results_rules.json</code> "
+        f'({sc["correct"]}/{nq} = {ACC["execution_accuracy"]:.1%}, in-sample). Its templates were '
+        "written with these questions in view, so it shows what a hand-built grammar reaches on "
+        "questions it was designed around, not a general NL-to-SQL score. Every backend is scored by "
+        "the same harness against the same gold SQL. At 55 questions, one question is 1.8 points and "
+        "small differences are noise.</p>"
+    ),
     "Synthetic retail database, hand-written questions and attacks. The red team measures the guard and executor, not any particular model.",
     synthetic=True,
 )
 body += section(
-    "try",
-    "Try one",
-    try_html,
-    "Client-side only. Values come from the committed eval and red-team JSON in docs/.",
+    "build",
+    "What I'd build for your team",
+    build_for_team,
+    "Concrete production mapping of this repository's pattern — not a product pitch.",
 )
 body += section(
     "run",
-    "Run it",
+    "Reproduce locally",
     code(
         "git clone https://github.com/cdtalley/governed-text2sql.git\n"
         "cd governed-text2sql\n"
@@ -337,24 +506,26 @@ body += section(
     + "<p>Point the agent at an OpenAI-compatible endpoint with <code>--backend openai</code>, or extend the red-team set in <code>src/governed_text2sql/data/redteam.json</code>. Details and the Python API are in the README.</p>",
 )
 
+demo_js = (ROOT / "scripts/demo_console.js").read_text(encoding="utf-8")
 extra_body = (
     "<script>window.__DEMO__ = "
     + json.dumps(demo_payload, separators=(",", ":"))
     + ";</script>\n<script>"
-    + try_script
+    + demo_js
     + "</script>"
 )
 
 html_text = page(
     repo="governed-text2sql",
-    title="governed-text2sql: natural-language SQL that cannot hurt production data",
-    tagline="Model output is untrusted until code verifies it: a text-to-SQL agent with two enforcement layers.",
-    lede="Every generated query is parsed, allowlisted, rewritten and run on a read-only connection that enforces the same rules again. Accuracy and attack results below are measured on a synthetic database.",
+    title="NL-to-SQL with sqlglot guard, PII rewrite, read-only executor",
+    tagline="NL-to-SQL agent with sqlglot allowlist guard, PII rewrite, and read-only SQLite authorizer",
+    lede="Model SQL is untrusted until both layers verify it.",
     sections=body,
-    desc="Governed text-to-SQL agent: sqlglot guard plus read-only executor, with a measured red-team and execution-accuracy harness. Synthetic data. By Drake Talley.",
+    desc="Governed NL-to-SQL: sqlglot allowlist guard, PII rewrite, read-only SQLite authorizer, execution_accuracy and red-team harness. Synthetic data. By Drake Talley.",
     kicker="governed-text2sql / live demo",
     extra_body=extra_body,
-    nav_extra=(("Try one", "#try"),),
+    nav_extra=(("What I'd build", "#build"),),
+    hero_html=hero_html,
 )
 write_site(ROOT / "site", html_text)
 print("wrote site/index.html", len(html_text), "bytes")
