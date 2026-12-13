@@ -176,6 +176,8 @@ textarea.prompt{min-height:74px;resize:vertical}
 
 @media(max-width:1280px){
   .story-beats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1000px){
   .story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:900px){
@@ -185,6 +187,8 @@ textarea.prompt{min-height:74px;resize:vertical}
   .compare{grid-template-columns:1fr}
 }
 @media(max-width:700px){
+  .story-grid{grid-template-columns:1fr}
+
   .grid{grid-template-columns:repeat(2,1fr);gap:10px}
   .stat{padding:12px}.stat .v{font-size:22px}
   .br{grid-template-columns:1fr 70px;gap:4px 10px}.bl{grid-column:1/-1}
