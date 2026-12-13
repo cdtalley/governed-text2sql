@@ -280,6 +280,7 @@ try_html = (
 )
 
 body = ""
+body += section("plain", "In plain language", "<p>Business users want to ask a database questions in plain English, but letting an AI write database commands is risky: it could delete data or reveal salaries and personal details. This project puts two independent checks between the AI and the data: one reads every command before it runs, and the other is a read-only database connection. On a synthetic database none of 66 attack attempts caused harm, and on the read-only connection alone 10 of them would have leaked personal data. A simple built-in baseline answered 43 of 55 test questions correctly, and no AI model has been scored yet. That is the difference between a self-serve analytics tool a security team can approve and a security incident.</p>")
 body += section(
     "what",
     "What it does",
