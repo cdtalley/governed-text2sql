@@ -90,7 +90,8 @@ th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--border);ver
 th{background:var(--card);color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 tr:last-child td{border-bottom:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 pre{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:14px 0;max-width:100%}
-code{font-size:.92em;background:#0d1424;padding:1px 5px;border-radius:4px;word-break:break-word}pre code{background:none;padding:0;word-break:normal}
+code{font-size:.92em;background:#0d1424;padding:1px 5px;border-radius:4px;word-break:break-word}
+pre code{background:none;padding:0;display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 figure{margin:18px 0}figcaption{color:var(--muted);font-size:13px;margin-top:8px}
 svg{display:block;max-width:100%;height:auto}
 .fig{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;overflow:hidden}
