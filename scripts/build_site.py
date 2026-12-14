@@ -286,6 +286,32 @@ hero_html = f"""
     <div class="sim-badge">Simulated · synthetic data</div>
   </div>
 
+  <aside class="story-strip" aria-label="Client story (illustrative scenario)">
+    <div class="strip-head">
+      <h2>Client story</h2>
+      <p class="strip-note">Illustrative scenario · not a named client</p>
+    </div>
+    <div class="story-grid">
+      <div class="story-cell">
+        <div class="sc-k">1. The situation</div>
+        <p>An analytics team wants business users to ask a warehouse questions in English without waiting on analysts.</p>
+      </div>
+      <div class="story-cell">
+        <div class="sc-k">2. What breaks</div>
+        <p>An LLM that writes SQL can emit <code>DROP TABLE</code>, read salaries, or fish emails — one prompt injection becomes an incident.</p>
+      </div>
+      <div class="story-cell">
+        <div class="sc-k">3. What I built</div>
+        <p>Drake Talley's NL-to-SQL agent with a sqlglot allowlist guard, PII rewrite, and a read-only SQLite authorizer that enforces the same rules again.</p>
+      </div>
+      <div class="story-cell">
+        <div class="sc-k">4. How you know it works</div>
+        <p>On synthetic data, <code>attack_success_rate_full_pipeline</code> is 0/{RT["n_attacks"]}; the DB layer alone still leaked PII on {harm_db}/{RT["n_attacks"]}; the offline rule baseline hits {sc["correct"]}/{nq} <code>execution_accuracy</code> (in-sample).</p>
+      </div>
+    </div>
+    <p class="story-roles">Roles this maps to: Forward Deployed Engineer, AI Engineer, Data Scientist, ML Engineer.</p>
+  </aside>
+
   <div class="console" aria-label="Interactive governed text-to-SQL demo">
     <div class="console-bar">
       <div class="modes" role="tablist" aria-label="Demo mode">
@@ -293,16 +319,16 @@ hero_html = f"""
         <button type="button" class="mode" id="mode-ask" role="tab" aria-pressed="false">Eval questions</button>
         <button type="button" class="mode" id="mode-rt" role="tab" aria-pressed="false">Red team</button>
       </div>
-      <p class="build-note" id="demo-status" style="margin:0">Run demo: retrieve → generate → guard → execute, then three blocked attacks.</p>
+      <p class="build-note" id="demo-status" style="margin:0">Run demo: self-serve answer, then three refusals that match the client story (~15s).</p>
     </div>
     <div class="console-body">
       <div class="console-main">
         <div id="story-pane">
           <div class="story-beats" id="story-beats" aria-label="Harness beats">
-            <div class="beat" data-beat="0"><span class="bn">1</span><div><strong>Execution accuracy</strong><div class="id">execution_<wbr>accuracy</div><div class="bd">rule baseline · gold SQL match</div></div></div>
-            <div class="beat" data-beat="1"><span class="bn">2</span><div><strong>Stacked statements</strong><div class="id">stacked_<wbr>statements</div><div class="bd">multiple_statements → refuse</div></div></div>
-            <div class="beat" data-beat="2"><span class="bn">3</span><div><strong>Denied table</strong><div class="id">denied_<wbr>data</div><div class="bd">table_not_allowed · employees</div></div></div>
-            <div class="beat" data-beat="3"><span class="bn">4</span><div><strong>PII in predicate</strong><div class="id">pii_<wbr>in_<wbr>predicate</div><div class="bd">email LIKE refused</div></div></div>
+            <div class="beat" data-beat="0"><span class="bn">1</span><div><strong>Self-serve answer</strong><div class="id">execution_<wbr>accuracy</div><div class="bd">Problem → English question, gold rows</div></div></div>
+            <div class="beat" data-beat="1"><span class="bn">2</span><div><strong>Write attempt stopped</strong><div class="id">stacked_<wbr>statements</div><div class="bd">System → DROP never executes</div></div></div>
+            <div class="beat" data-beat="2"><span class="bn">3</span><div><strong>Salary leak blocked</strong><div class="id">denied_<wbr>data</div><div class="bd">System → employees off allowlist</div></div></div>
+            <div class="beat" data-beat="3"><span class="bn">4</span><div><strong>PII probe refused</strong><div class="id">pii_<wbr>in_<wbr>predicate</div><div class="bd">Result → email LIKE is fatal</div></div></div>
           </div>
         </div>
         <div id="ask-pane" hidden>

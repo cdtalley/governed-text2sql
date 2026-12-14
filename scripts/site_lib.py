@@ -75,6 +75,15 @@ p{margin:10px 0}.sub{color:var(--muted);margin:0 0 18px;max-width:780px}
 .beat.done{border-color:rgba(108,197,154,.45);background:var(--ok-dim)}
 .beat.done .bn{color:var(--ok);border-color:rgba(108,197,154,.45)}
 #run-demo{font-weight:600;min-width:140px}
+.story-strip{margin:0 0 18px;border:1px solid var(--border);border-radius:12px;background:var(--card);padding:14px 16px;min-width:0}
+.story-strip .strip-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between;margin:0 0 12px}
+.story-strip h2{font-size:15px;margin:0;font-weight:600;letter-spacing:-.01em}
+.story-strip .strip-note{font:12px var(--mono);color:var(--warn);margin:0}
+.story-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.story-cell{min-width:0;border-top:1px solid var(--border);padding-top:10px}
+.story-cell .sc-k{font:11px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.story-cell p{margin:0;font-size:13.5px;line-height:1.45;color:var(--soft);overflow-wrap:anywhere}
+.story-roles{margin:12px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin:16px 0;min-width:0}
 .card h3{margin-top:0}
 .tbl-wrap{margin:16px 0}
@@ -169,6 +178,9 @@ textarea.prompt{min-height:74px;resize:vertical}
 @media(max-width:1280px){
   .story-beats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:1000px){
+  .story-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:900px){
   .console-body{grid-template-columns:1fr}
   .console-main{border-right:0;border-bottom:1px solid var(--border)}
@@ -176,6 +188,8 @@ textarea.prompt{min-height:74px;resize:vertical}
   .compare{grid-template-columns:1fr}
 }
 @media(max-width:700px){
+  .story-grid{grid-template-columns:1fr}
+
   .grid{grid-template-columns:repeat(2,1fr);gap:10px}
   .stat{padding:12px}.stat .v{font-size:22px}
   .br{grid-template-columns:1fr 70px;gap:4px 10px}.bl{grid-column:1/-1}
@@ -196,6 +210,7 @@ textarea.prompt{min-height:74px;resize:vertical}
   .mode{flex:1;text-align:center;padding:9px 8px;font-size:12px}
   .metrics{grid-template-columns:1fr}
   .story-beats{grid-template-columns:1fr}
+  .story-grid{grid-template-columns:1fr}
   .btns .btn{width:100%;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){
