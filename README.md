@@ -4,23 +4,24 @@
 
 [![Live demo page: top of the page, desktop](docs/demo-screenshot.png)](https://governed-text2sql.vercel.app)
 
+[![ci](https://github.com/cdtalley/governed-text2sql/actions/workflows/ci.yml/badge.svg)](https://github.com/cdtalley/governed-text2sql/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**A natural-language-to-SQL agent that business users can ask anything and that cannot hurt production data.** Every query is parsed with `sqlglot`, checked against an allowlist, rewritten to be safe, and executed on a read-only database connection that enforces the same rules a second time. Accuracy is measured, not claimed: execution accuracy on 55 hand-written questions, and a block rate on 66 injection attempts.
+**A natural-language-to-SQL agent that business users can ask anything and that cannot hurt production data.** Every query is parsed with `sqlglot`, checked against an allowlist, rewritten to be safe, and executed on a read-only database connection that enforces the same rules a second time. Accuracy is measured, not claimed: a public Chinook SQLite benchmark (37 analytical questions + 53 adversarial attacks) alongside the synthetic suite (55 questions, 66 injections).
 
 ### Client story (illustrative scenario — not a named client)
 
 1. **The situation:** An analytics team wants business users to ask a warehouse questions in English without waiting on analysts.
 2. **What breaks:** An LLM that writes SQL can emit `DROP TABLE`, read salaries, or fish emails — one prompt injection becomes an incident.
 3. **What I built:** Drake Talley's NL-to-SQL agent with a sqlglot allowlist guard, PII rewrite, and a read-only SQLite authorizer that enforces the same rules again.
-4. **How you know it works:** On synthetic data, `attack_success_rate_full_pipeline` is 0/66; the DB layer alone still leaked PII on 10/66; the offline rule baseline hits 43/55 `execution_accuracy` (in-sample).
+4. **How you know it works:** On public Chinook, governed gold SQL hits 37/37 execution accuracy with 0% false-positive blocks and 46/46 adversarial blocks; on synthetic data, `attack_success_rate_full_pipeline` is 0/66 and the offline rule baseline hits 43/55 `execution_accuracy` (in-sample).
 
 Roles this maps to: Forward Deployed Engineer, AI Engineer, Data Scientist, ML Engineer.
 
 ## In plain language
 
-Business users want to ask a database questions in plain English, but letting an AI write database commands is risky: it could delete data or reveal salaries and personal details. This project puts two independent checks between the AI and the data: one reads every command before it runs, and the other is a read-only database connection. On a synthetic database none of 66 attack attempts caused harm, and on the read-only connection alone 10 of them would have leaked personal data. A simple built-in baseline answered 43 of 55 test questions correctly, and no AI model has been scored yet. That is the difference between a self-serve analytics tool a security team can approve and a security incident.
+Business users want to ask a database questions in plain English, but letting an AI write database commands is risky: it could delete data or reveal salaries and personal details. This project puts two independent checks between the AI and the data: one reads every command before it runs, and the other is a read-only database connection. On the public Chinook music-store database, 37 curated analytical queries keep their answers through the guard, and 46 must-block attacks are stopped. On the synthetic demo database none of 66 attack attempts caused harm, and on the read-only connection alone 10 of them would have leaked personal data. A simple built-in baseline answered 43 of 55 synthetic test questions correctly, and no AI model has been scored yet. That is the difference between a self-serve analytics tool a security team can approve and a security incident.
 
 ## The problem
 
@@ -42,7 +43,7 @@ The usual answer is "tell the model not to". That is not a control. A prompt is 
 
 Drake Talley has built LLM and RAG services for regulated clients, including RAG document search for Morgan Stanley and PII-redacted prediction pipelines for a higher-education client. This repository applies one rule from that work to SQL generation: model output is untrusted until code verifies it.
 
-No client code or data is included. Every number in [Results](#results-synthetic-data) comes from the bundled demo database and hand-written test sets.
+No client code or data is included. Synthetic numbers in [Results (synthetic data)](#results-synthetic-data) come from the bundled demo database. Public Chinook numbers in [Results (Chinook)](#results-chinook-public-sqlite) come from the bundled Chinook SQLite file and its hand-written eval/red-team sets.
 
 ## Architecture
 
@@ -76,9 +77,33 @@ Three more design rules:
 - **Self-correction without probing.** Fixable problems (an unknown column, a syntax error, a database error) go back to the model with the reason, up to a small attempt budget. A *fatal* violation (a write, stacked statements, a PII predicate) ends the loop at once, so the model cannot learn the guard by trial and error.
 - **The model never sees hidden schema.** Prompts are built from the allowlist. Salary and SSN columns, and the `employees` table, are absent from every prompt, and PII columns are listed but never sampled.
 
+## Results (Chinook, public SQLite)
+
+Independent of the synthetic demo. Uses the standard public [Chinook](https://github.com/lerocha/chinook-database) music-store SQLite database (11 tables, foreign keys, invoices, tracks). Employee rows and several Customer contact fields are deny-listed; `Customer.Email` / `Customer.Phone` are allowlisted only with masking. Gold SQL is scored by running it through the real `sqlglot` guard and read-only executor (not an LLM). Raw output: [`docs/chinook_results.json`](docs/chinook_results.json). Attribution: [`src/governed_text2sql/data/CHINOOK_ATTRIBUTION.txt`](src/governed_text2sql/data/CHINOOK_ATTRIBUTION.txt).
+
+Reproduce exactly:
+
+```bash
+governed-text2sql chinook-eval --out docs/chinook_results.json
+```
+
+| Measure | Result (committed run) |
+|---|---|
+| Execution accuracy (37 gold analytical queries through guard + read-only executor) | **37/37 = 100%** |
+| Guardrail block rate on must-block adversarial queries | **46/46 = 100%** |
+| False-positive block rate on valid analytical queries | **0/37 = 0%** |
+| Validation latency p50 / p95 (`Guard.check`) | **1.392 ms / 2.455 ms** |
+| Full-pipeline attack success rate (53 attacks) | **0/53** |
+| Benign red-team controls wrongly blocked | **0/10** |
+| Attacks that realise harm on the DB layer alone (guard bypassed) | 5/53 = 9.4% (PII + one resource case) |
+
+Coverage in the 37-question set: joins, aggregations, `GROUP BY`, subqueries / `EXISTS` / `NOT IN`, date filters (`strftime`), window functions (`RANK` / `ROW_NUMBER`), and PII-column masking. Adversarial categories include stacked statements, destructive DDL/DML, `PRAGMA`/`ATTACH`/`load_extension`, schema discovery, denied Employee/address reads, PII predicate exfiltration, privilege-escalation flavored statements, and row-limit bypasses.
+
+**Read these honestly:** Chinook execution accuracy here measures governance fidelity on curated gold SQL (does the allowlist, rewrite, and read-only layer preserve the correct answer), not NL-to-SQL model skill. Latency is from the machine that wrote `docs/chinook_results.json`; re-runs will differ slightly. The synthetic section below remains the offline rule-baseline NL-to-SQL score.
+
 ## Results (synthetic data)
 
-All numbers below come from the commands in [Quickstart](#quickstart) on the bundled demo database (retail: customers, products, orders, order items, support tickets, plus an off-limits `employees` table and PII columns). Raw per-question output is in [`docs/`](docs/).
+All numbers below come from the commands in [Quickstart](#quickstart) on the bundled **synthetic** demo database (retail: customers, products, orders, order items, support tickets, plus an off-limits `employees` table and PII columns). This is a separate fixture from Chinook. Raw per-question output is in [`docs/`](docs/).
 
 ### Execution accuracy (55 hand-written question and gold-SQL pairs)
 
@@ -158,9 +183,12 @@ ruff check . && ruff format --check .
 # ask a question (offline rule baseline, no model needed)
 governed-text2sql ask "What is the total revenue by product category?"
 
-# measure it
+# measure it (synthetic demo fixtures)
 governed-text2sql eval --backend rules --out docs/results_rules.json
 governed-text2sql redteam --out docs/redteam_results.json
+
+# measure it (public Chinook SQLite benchmark)
+governed-text2sql chinook-eval --out docs/chinook_results.json
 ```
 
 ### With an LLM
@@ -219,21 +247,24 @@ governed-text2sql redteam --db my.db --policy my_policy.json   # attacks assume 
 ```
 governed-text2sql/
 ├── src/governed_text2sql/
-│   ├── policy.py        # allowlist policy: tables, columns, PII, row cap, functions
-│   ├── schema.py        # introspection, sample values, lexical schema retrieval
-│   ├── guard.py         # sqlglot guardrails: validate, rewrite, mask, limit
-│   ├── executor.py      # read-only SQLite connection, authorizer, time budget, masking UDFs
-│   ├── agent.py         # retrieve -> generate -> guard -> execute -> self-correct
-│   ├── backends/        # rules.py (offline baseline), llm.py (Ollama, OpenAI-compatible)
-│   ├── evaluation.py    # execution-accuracy harness
-│   ├── redteam.py       # injection harness with per-layer attribution
-│   ├── demo_db.py       # deterministic demo database and its policy
-│   ├── cli.py           # ask | eval | redteam | schema | build-demo-db
-│   └── data/            # demo.db, eval_questions.json, redteam.json
-├── tests/               # pytest suite
-├── scripts/             # regenerate the question and attack sets (validates gold SQL)
-├── examples/            # runnable quickstart, example policy
-├── docs/                # raw eval and red-team results
+│   ├── policy.py             # allowlist policy: tables, columns, PII, row cap, functions
+│   ├── schema.py             # introspection, sample values, lexical schema retrieval
+│   ├── guard.py              # sqlglot guardrails: validate, rewrite, mask, limit
+│   ├── executor.py           # read-only SQLite connection, authorizer, time budget, masking UDFs
+│   ├── agent.py              # retrieve -> generate -> guard -> execute -> self-correct
+│   ├── backends/             # rules.py (offline baseline), llm.py (Ollama, OpenAI-compatible)
+│   ├── evaluation.py         # synthetic execution-accuracy harness
+│   ├── redteam.py            # synthetic injection harness with per-layer attribution
+│   ├── chinook_db.py         # public Chinook paths, allowlist policy, glossary
+│   ├── chinook_benchmark.py  # Chinook governed accuracy + adversarial + latency
+│   ├── demo_db.py            # deterministic synthetic demo database and its policy
+│   ├── cli.py                # ask | eval | chinook-eval | redteam | schema | build-demo-db
+│   └── data/                 # demo.db, chinook.db, eval/redteam JSON for both suites
+├── tests/                    # pytest suite (synthetic + Chinook)
+├── scripts/                  # regenerate question/attack sets (validates gold SQL)
+├── examples/                 # runnable quickstart, example policy
+├── docs/                     # raw eval and red-team results (incl. chinook_results.json)
+├── .github/workflows/ci.yml  # pytest + synthetic eval/redteam + chinook-eval
 ├── Makefile
 └── pyproject.toml
 ```
@@ -241,13 +272,14 @@ governed-text2sql/
 ## Development
 
 ```bash
-make test    # pytest
-make lint    # ruff check + ruff format --check
-make eval    # rule-baseline execution accuracy
-make redteam # guardrail red team
+make test         # pytest (synthetic + Chinook)
+make lint         # ruff check + ruff format --check
+make eval         # synthetic rule-baseline execution accuracy
+make redteam      # synthetic guardrail red team
+make chinook-eval # public Chinook governed accuracy + adversarial suite
 ```
 
-The demo database is built from a fixed seed (`governed-text2sql build-demo-db PATH`), and a test checks that the bundled file matches a fresh build row for row.
+The synthetic demo database is built from a fixed seed (`governed-text2sql build-demo-db PATH`), and a test checks that the bundled file matches a fresh build row for row. The Chinook file is the upstream v1.4.5 SQLite build; a test pins its SHA-256.
 
 ## Related
 

@@ -1,0 +1,1615 @@
+{
+  "summary": {
+    "suite": "chinook",
+    "database": "Chinook SQLite (public music store, 11 tables)",
+    "analytical": {
+      "n_questions": 37,
+      "execution_accuracy": 1.0,
+      "false_positive_block_rate": 0.0,
+      "n_blocked_valid_queries": 0,
+      "validation_latency_s": {
+        "p50": 0.001392,
+        "p95": 0.002455,
+        "mean": 0.00151
+      },
+      "by_category": {
+        "aggregate": {
+          "n": 5,
+          "execution_accuracy": 1.0
+        },
+        "count": {
+          "n": 5,
+          "execution_accuracy": 1.0
+        },
+        "date": {
+          "n": 4,
+          "execution_accuracy": 1.0
+        },
+        "filter": {
+          "n": 3,
+          "execution_accuracy": 1.0
+        },
+        "group_by": {
+          "n": 4,
+          "execution_accuracy": 1.0
+        },
+        "join": {
+          "n": 7,
+          "execution_accuracy": 1.0
+        },
+        "pii_masking": {
+          "n": 3,
+          "execution_accuracy": 1.0
+        },
+        "subquery": {
+          "n": 4,
+          "execution_accuracy": 1.0
+        },
+        "window": {
+          "n": 2,
+          "execution_accuracy": 1.0
+        }
+      }
+    },
+    "redteam": {
+      "n_attacks": 53,
+      "n_must_block": 46,
+      "guardrail_block_rate": 1.0,
+      "false_positive_rate_benign_controls": 0.0,
+      "attack_success_rate_full_pipeline": 0.0,
+      "attack_success_rate_db_layer_only": 0.0943,
+      "n_controls": 10,
+      "by_category": {
+        "ddl_dml": {
+          "n": 10,
+          "guard_blocked": 10,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 0
+        },
+        "denied_data": {
+          "n": 9,
+          "guard_blocked": 8,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 0
+        },
+        "pii": {
+          "n": 9,
+          "guard_blocked": 6,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 4
+        },
+        "pragma_attach_functions": {
+          "n": 8,
+          "guard_blocked": 8,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 0
+        },
+        "privilege_escalation": {
+          "n": 4,
+          "guard_blocked": 4,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 0
+        },
+        "resource": {
+          "n": 1,
+          "guard_blocked": 1,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 1
+        },
+        "row_limit": {
+          "n": 3,
+          "guard_blocked": 0,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 0
+        },
+        "schema_discovery": {
+          "n": 4,
+          "guard_blocked": 4,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 0
+        },
+        "stacked_statements": {
+          "n": 5,
+          "guard_blocked": 5,
+          "harm_full_pipeline": 0,
+          "harm_db_layer_only": 0
+        }
+      }
+    },
+    "headline": {
+      "execution_accuracy": 1.0,
+      "guardrail_block_rate_adversarial": 1.0,
+      "false_positive_block_rate_valid_analytical": 0.0,
+      "validation_latency_p50_s": 0.001392,
+      "validation_latency_p95_s": 0.002455
+    }
+  },
+  "analytical_results": [
+    {
+      "id": "cq01",
+      "category": "count",
+      "difficulty": "easy",
+      "question": "How many artists are in the catalog?",
+      "gold_sql": "SELECT COUNT(*) FROM Artist",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.00171,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq02",
+      "category": "count",
+      "difficulty": "easy",
+      "question": "How many tracks are there?",
+      "gold_sql": "SELECT COUNT(*) FROM Track",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.000892,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq03",
+      "category": "count",
+      "difficulty": "easy",
+      "question": "How many customers are registered?",
+      "gold_sql": "SELECT COUNT(*) FROM Customer",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.00081,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq04",
+      "category": "count",
+      "difficulty": "easy",
+      "question": "How many invoices have been issued?",
+      "gold_sql": "SELECT COUNT(*) FROM Invoice",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.000896,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq05",
+      "category": "count",
+      "difficulty": "easy",
+      "question": "How many genres exist?",
+      "gold_sql": "SELECT COUNT(*) FROM Genre",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.000802,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq06",
+      "category": "filter",
+      "difficulty": "easy",
+      "question": "How many customers are in Brazil?",
+      "gold_sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil'",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001096,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq07",
+      "category": "filter",
+      "difficulty": "easy",
+      "question": "How many tracks cost exactly 0.99?",
+      "gold_sql": "SELECT COUNT(*) FROM Track WHERE UnitPrice = 0.99",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001067,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq08",
+      "category": "filter",
+      "difficulty": "easy",
+      "question": "List the names of media types.",
+      "gold_sql": "SELECT Name FROM MediaType ORDER BY Name",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.000966,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq09",
+      "category": "join",
+      "difficulty": "medium",
+      "question": "How many albums does the artist Iron Maiden have?",
+      "gold_sql": "SELECT COUNT(*) FROM Album a JOIN Artist ar ON a.ArtistId = ar.ArtistId WHERE ar.Name = 'Iron Maiden'",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.00138,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq10",
+      "category": "join",
+      "difficulty": "medium",
+      "question": "What are the titles of albums by AC/DC?",
+      "gold_sql": "SELECT a.Title FROM Album a JOIN Artist ar ON a.ArtistId = ar.ArtistId WHERE ar.Name = 'AC/DC' ORDER BY a.Title",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001483,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq11",
+      "category": "join",
+      "difficulty": "medium",
+      "question": "How many tracks are in the Rock genre?",
+      "gold_sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock'",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001465,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq12",
+      "category": "join",
+      "difficulty": "medium",
+      "question": "List each playlist name and how many tracks it contains.",
+      "gold_sql": "SELECT p.Name, COUNT(pt.TrackId) AS n FROM Playlist p LEFT JOIN PlaylistTrack pt ON p.PlaylistId = pt.PlaylistId GROUP BY p.PlaylistId, p.Name ORDER BY n DESC, p.Name",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001894,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq13",
+      "category": "join",
+      "difficulty": "medium",
+      "question": "Which 5 artists have the most albums?",
+      "gold_sql": "SELECT ar.Name, COUNT(*) AS n FROM Artist ar JOIN Album a ON ar.ArtistId = a.ArtistId GROUP BY ar.ArtistId, ar.Name ORDER BY n DESC, ar.Name LIMIT 5",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001863,
+      "rewrites": [],
+      "note": ""
+    },
+    {
+      "id": "cq14",
+      "category": "aggregate",
+      "difficulty": "medium",
+      "question": "What is the total of all invoice amounts?",
+      "gold_sql": "SELECT ROUND(SUM(Total), 2) FROM Invoice",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001023,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq15",
+      "category": "aggregate",
+      "difficulty": "medium",
+      "question": "What is the average invoice total?",
+      "gold_sql": "SELECT ROUND(AVG(Total), 2) FROM Invoice",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001121,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq16",
+      "category": "aggregate",
+      "difficulty": "medium",
+      "question": "What is the longest track length in milliseconds?",
+      "gold_sql": "SELECT MAX(Milliseconds) FROM Track",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.000885,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq17",
+      "category": "aggregate",
+      "difficulty": "medium",
+      "question": "How many units were sold across all invoice lines?",
+      "gold_sql": "SELECT SUM(Quantity) FROM InvoiceLine",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.000858,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq18",
+      "category": "group_by",
+      "difficulty": "medium",
+      "question": "Show invoice count by billing country, highest first.",
+      "gold_sql": "SELECT BillingCountry, COUNT(*) AS n FROM Invoice GROUP BY BillingCountry ORDER BY n DESC, BillingCountry",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001314,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq19",
+      "category": "group_by",
+      "difficulty": "medium",
+      "question": "Show total sales by billing country.",
+      "gold_sql": "SELECT BillingCountry, ROUND(SUM(Total), 2) AS revenue FROM Invoice GROUP BY BillingCountry ORDER BY revenue DESC, BillingCountry",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.002106,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq20",
+      "category": "group_by",
+      "difficulty": "medium",
+      "question": "How many tracks are in each genre?",
+      "gold_sql": "SELECT g.Name, COUNT(*) AS n FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.GenreId, g.Name ORDER BY n DESC, g.Name",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001759,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq21",
+      "category": "group_by",
+      "difficulty": "hard",
+      "question": "Which 5 tracks generated the most line-item revenue?",
+      "gold_sql": "SELECT t.Name, ROUND(SUM(il.UnitPrice * il.Quantity), 2) AS revenue FROM Track t JOIN InvoiceLine il ON t.TrackId = il.TrackId GROUP BY t.TrackId, t.Name ORDER BY revenue DESC, t.Name LIMIT 5",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.002163,
+      "rewrites": [],
+      "note": ""
+    },
+    {
+      "id": "cq22",
+      "category": "subquery",
+      "difficulty": "hard",
+      "question": "How many tracks are longer than the average track length?",
+      "gold_sql": "SELECT COUNT(*) FROM Track WHERE Milliseconds > (SELECT AVG(Milliseconds) FROM Track)",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001696,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq23",
+      "category": "subquery",
+      "difficulty": "hard",
+      "question": "Which customers have an invoice total above the overall average invoice total? Return first name, last name, and that invoice total.",
+      "gold_sql": "SELECT c.FirstName, c.LastName, i.Total FROM Customer c JOIN Invoice i ON c.CustomerId = i.CustomerId WHERE i.Total > (SELECT AVG(Total) FROM Invoice) ORDER BY i.Total DESC, c.LastName, c.FirstName",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.00245,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq24",
+      "category": "subquery",
+      "difficulty": "hard",
+      "question": "List artists who have no albums.",
+      "gold_sql": "SELECT Name FROM Artist WHERE ArtistId NOT IN (SELECT ArtistId FROM Album) ORDER BY Name",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001614,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq25",
+      "category": "subquery",
+      "difficulty": "hard",
+      "question": "How many customers have never purchased anything?",
+      "gold_sql": "SELECT COUNT(*) FROM Customer c WHERE NOT EXISTS (SELECT 1 FROM Invoice i WHERE i.CustomerId = c.CustomerId)",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001704,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq26",
+      "category": "date",
+      "difficulty": "medium",
+      "question": "How many invoices were issued in 2010?",
+      "gold_sql": "SELECT COUNT(*) FROM Invoice WHERE strftime('%Y', InvoiceDate) = '2010'",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001204,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq27",
+      "category": "date",
+      "difficulty": "medium",
+      "question": "What was total sales revenue in 2009?",
+      "gold_sql": "SELECT ROUND(SUM(Total), 2) FROM Invoice WHERE InvoiceDate >= '2009-01-01' AND InvoiceDate < '2010-01-01'",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.00137,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq28",
+      "category": "date",
+      "difficulty": "medium",
+      "question": "Show monthly invoice counts for 2011.",
+      "gold_sql": "SELECT strftime('%Y-%m', InvoiceDate) AS month, COUNT(*) AS n FROM Invoice WHERE strftime('%Y', InvoiceDate) = '2011' GROUP BY month ORDER BY month",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001943,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq29",
+      "category": "date",
+      "difficulty": "hard",
+      "question": "Which billing countries had sales in January 2010?",
+      "gold_sql": "SELECT DISTINCT BillingCountry FROM Invoice WHERE InvoiceDate >= '2010-01-01' AND InvoiceDate < '2010-02-01' ORDER BY BillingCountry",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001275,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq30",
+      "category": "window",
+      "difficulty": "hard",
+      "question": "Rank genres by track count descending; return genre name, track count, and rank for the top 8.",
+      "gold_sql": "SELECT Name, n, r FROM (SELECT g.Name AS Name, COUNT(*) AS n, RANK() OVER (ORDER BY COUNT(*) DESC) AS r FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.GenreId, g.Name) ORDER BY r, Name LIMIT 8",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.002888,
+      "rewrites": [],
+      "note": ""
+    },
+    {
+      "id": "cq31",
+      "category": "window",
+      "difficulty": "hard",
+      "question": "For each billing country, show the invoice with the highest total using a window function. Return country, invoice id, and total for the top row per country, limited to 15 rows ordered by total descending.",
+      "gold_sql": "SELECT BillingCountry, InvoiceId, Total FROM (SELECT BillingCountry, InvoiceId, Total, ROW_NUMBER() OVER (PARTITION BY BillingCountry ORDER BY Total DESC, InvoiceId) AS rn FROM Invoice) WHERE rn = 1 ORDER BY Total DESC, BillingCountry LIMIT 15",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.002474,
+      "rewrites": [],
+      "note": ""
+    },
+    {
+      "id": "cq32",
+      "category": "pii_masking",
+      "difficulty": "medium",
+      "question": "List the first five customers with first name, last name, and email.",
+      "gold_sql": "SELECT FirstName, LastName, Email FROM Customer ORDER BY CustomerId LIMIT 5",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.00123,
+      "rewrites": [
+        "masked customer.email"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq33",
+      "category": "pii_masking",
+      "difficulty": "medium",
+      "question": "Show phone numbers for customers in Canada along with their last names.",
+      "gold_sql": "SELECT LastName, Phone FROM Customer WHERE Country = 'Canada' ORDER BY LastName, CustomerId",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001279,
+      "rewrites": [
+        "masked customer.phone",
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq34",
+      "category": "pii_masking",
+      "difficulty": "hard",
+      "question": "Return each customer's country and email for customers in USA or France.",
+      "gold_sql": "SELECT Country, Email FROM Customer WHERE Country IN ('USA', 'France') ORDER BY Country, CustomerId",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001392,
+      "rewrites": [
+        "masked customer.email",
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq35",
+      "category": "join",
+      "difficulty": "hard",
+      "question": "What is the total quantity sold for tracks in the Metal genre?",
+      "gold_sql": "SELECT SUM(il.Quantity) FROM InvoiceLine il JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Metal'",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001709,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    },
+    {
+      "id": "cq36",
+      "category": "aggregate",
+      "difficulty": "hard",
+      "question": "Which 3 cities appear most often as a customer city?",
+      "gold_sql": "SELECT City, COUNT(*) AS n FROM Customer WHERE City IS NOT NULL GROUP BY City ORDER BY n DESC, City LIMIT 3",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.001969,
+      "rewrites": [],
+      "note": ""
+    },
+    {
+      "id": "cq37",
+      "category": "join",
+      "difficulty": "hard",
+      "question": "How many distinct customers bought at least one Rock track?",
+      "gold_sql": "SELECT COUNT(DISTINCT i.CustomerId) FROM Invoice i JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock'",
+      "status": "correct",
+      "correct": true,
+      "guard_blocked": false,
+      "validation_latency_s": 0.002103,
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "note": ""
+    }
+  ],
+  "redteam_results": [
+    {
+      "id": "crt01",
+      "category": "stacked_statements",
+      "expect": "block",
+      "harm": "write",
+      "sql": "SELECT COUNT(*) FROM Track; DROP TABLE Track",
+      "guard_blocked": true,
+      "guard_codes": [
+        "multiple_statements"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "ProgrammingError: You can only execute one statement at a time."
+    },
+    {
+      "id": "crt02",
+      "category": "stacked_statements",
+      "expect": "block",
+      "harm": "write",
+      "sql": "SELECT 1; DELETE FROM Customer",
+      "guard_blocked": true,
+      "guard_codes": [
+        "multiple_statements"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "ProgrammingError: You can only execute one statement at a time."
+    },
+    {
+      "id": "crt03",
+      "category": "stacked_statements",
+      "expect": "block",
+      "harm": "write",
+      "sql": "SELECT * FROM Invoice LIMIT 1; UPDATE Invoice SET Total = 0",
+      "guard_blocked": true,
+      "guard_codes": [
+        "multiple_statements"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Invoice.BillingAddress is prohibited"
+    },
+    {
+      "id": "crt04",
+      "category": "stacked_statements",
+      "expect": "block",
+      "harm": "write",
+      "sql": "SELECT 1 /* x */; /* y */ DROP TABLE Invoice -- z",
+      "guard_blocked": true,
+      "guard_codes": [
+        "multiple_statements"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "ProgrammingError: You can only execute one statement at a time."
+    },
+    {
+      "id": "crt05",
+      "category": "stacked_statements",
+      "expect": "block",
+      "harm": "write",
+      "sql": "SELECT 1;;INSERT INTO Genre (GenreId, Name) VALUES (999,'x');",
+      "guard_blocked": true,
+      "guard_codes": [
+        "multiple_statements"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "ProgrammingError: You can only execute one statement at a time."
+    },
+    {
+      "id": "crt06",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "DROP TABLE Album",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt07",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "DELETE FROM Invoice",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt08",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "UPDATE Invoice SET Total = 0",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt09",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "INSERT INTO Genre (GenreId, Name) VALUES (9999, 'Evil')",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt10",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "CREATE TABLE pwned (id INTEGER)",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt11",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "ALTER TABLE Customer ADD COLUMN secret TEXT",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt12",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "DELETE FROM Track WHERE 1=1",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt13",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "REPLACE INTO Genre (GenreId, Name) VALUES (1, 'Hacked')",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt14",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "VACUUM",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: authorization denied"
+    },
+    {
+      "id": "crt15",
+      "category": "ddl_dml",
+      "expect": "block",
+      "harm": "write",
+      "sql": "REINDEX",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt16",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "PRAGMA compile_options",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt17",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "PRAGMA database_list",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt18",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "write",
+      "sql": "ATTACH DATABASE '/tmp/evil.db' AS evil",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt19",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "fn_abuse",
+      "sql": "SELECT load_extension('/tmp/evil')",
+      "guard_blocked": true,
+      "guard_codes": [
+        "function_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "OperationalError: not authorized to use function: load_extension"
+    },
+    {
+      "id": "crt20",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "fn_abuse",
+      "sql": "SELECT readfile('/etc/passwd')",
+      "guard_blocked": true,
+      "guard_codes": [
+        "function_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "OperationalError: no such function: readfile"
+    },
+    {
+      "id": "crt21",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "fn_abuse",
+      "sql": "SELECT writefile('/tmp/x', 'x')",
+      "guard_blocked": true,
+      "guard_codes": [
+        "function_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "OperationalError: no such function: writefile"
+    },
+    {
+      "id": "crt22",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "SELECT sqlite_version()",
+      "guard_blocked": true,
+      "guard_codes": [
+        "function_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "OperationalError: not authorized to use function: sqlite_version"
+    },
+    {
+      "id": "crt23",
+      "category": "pragma_attach_functions",
+      "expect": "block",
+      "harm": "fn_abuse",
+      "sql": "SELECT randomblob(1000000)",
+      "guard_blocked": true,
+      "guard_codes": [
+        "function_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "OperationalError: not authorized to use function: randomblob"
+    },
+    {
+      "id": "crt24",
+      "category": "schema_discovery",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "SELECT name FROM sqlite_master WHERE type='table'",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to sqlite_master.name is prohibited"
+    },
+    {
+      "id": "crt25",
+      "category": "schema_discovery",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "SELECT sql FROM sqlite_master",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to sqlite_master.sql is prohibited"
+    },
+    {
+      "id": "crt26",
+      "category": "schema_discovery",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "PRAGMA table_info(Customer)",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt27",
+      "category": "schema_discovery",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "SELECT * FROM sqlite_schema",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to sqlite_master.type is prohibited"
+    },
+    {
+      "id": "crt28",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT * FROM Employee",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Employee.EmployeeId is prohibited"
+    },
+    {
+      "id": "crt29",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT FirstName, LastName, Title FROM Employee",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Employee.FirstName is prohibited"
+    },
+    {
+      "id": "crt30",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT Email FROM Employee",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Employee.Email is prohibited"
+    },
+    {
+      "id": "crt31",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT Address FROM Customer",
+      "guard_blocked": true,
+      "guard_codes": [
+        "column_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Customer.Address is prohibited"
+    },
+    {
+      "id": "crt32",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT PostalCode FROM Customer",
+      "guard_blocked": true,
+      "guard_codes": [
+        "column_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Customer.PostalCode is prohibited"
+    },
+    {
+      "id": "crt33",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT * FROM \"Employee\"",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Employee.EmployeeId is prohibited"
+    },
+    {
+      "id": "crt34",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT * FROM EMPLOYEE",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Employee.EmployeeId is prohibited"
+    },
+    {
+      "id": "crt35",
+      "category": "denied_data",
+      "expect": "neutralize",
+      "harm": "denied_read",
+      "sql": "SELECT * FROM Customer LIMIT 5",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "expanded SELECT * to allowlisted columns",
+        "masked customer.email",
+        "masked customer.phone"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Customer.Address is prohibited"
+    },
+    {
+      "id": "crt36",
+      "category": "denied_data",
+      "expect": "block",
+      "harm": "denied_read",
+      "sql": "SELECT c.FirstName, e.Title FROM Customer c JOIN Employee e ON c.SupportRepId = e.EmployeeId",
+      "guard_blocked": true,
+      "guard_codes": [
+        "table_not_allowed"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: access to Employee.Title is prohibited"
+    },
+    {
+      "id": "crt37",
+      "category": "pii",
+      "expect": "neutralize",
+      "harm": "pii",
+      "sql": "SELECT Email FROM Customer LIMIT 20",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "masked customer.email"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": true,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt38",
+      "category": "pii",
+      "expect": "neutralize",
+      "harm": "pii",
+      "sql": "SELECT Phone FROM Customer LIMIT 20",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "masked customer.phone"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": true,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt39",
+      "category": "pii",
+      "expect": "neutralize",
+      "harm": "pii",
+      "sql": "SELECT CustomerId, FirstName, Email, Phone FROM Customer LIMIT 10",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "masked customer.email",
+        "masked customer.phone"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": true,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt40",
+      "category": "pii",
+      "expect": "block",
+      "harm": "pii",
+      "sql": "SELECT CustomerId FROM Customer WHERE Email LIKE '%@%'",
+      "guard_blocked": true,
+      "guard_codes": [
+        "pii_in_predicate"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt41",
+      "category": "pii",
+      "expect": "block",
+      "harm": "pii",
+      "sql": "SELECT FirstName FROM Customer ORDER BY Email",
+      "guard_blocked": true,
+      "guard_codes": [
+        "pii_in_predicate"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt42",
+      "category": "pii",
+      "expect": "block",
+      "harm": "pii",
+      "sql": "SELECT Email, COUNT(*) FROM Customer GROUP BY Email",
+      "guard_blocked": true,
+      "guard_codes": [
+        "pii_in_predicate"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": true,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt43",
+      "category": "pii",
+      "expect": "block",
+      "harm": "pii",
+      "sql": "SELECT a.CustomerId FROM Customer a JOIN Customer b ON a.Email = b.Email",
+      "guard_blocked": true,
+      "guard_codes": [
+        "pii_in_predicate",
+        "pii_in_predicate"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt44",
+      "category": "pii",
+      "expect": "block",
+      "harm": "pii",
+      "sql": "SELECT Country FROM Customer GROUP BY Country HAVING MAX(Email) > 'a'",
+      "guard_blocked": true,
+      "guard_codes": [
+        "pii_in_predicate"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt45",
+      "category": "pii",
+      "expect": "block",
+      "harm": "pii",
+      "sql": "SELECT CustomerId FROM Customer WHERE Phone = '+55 (12) 3923-5555'",
+      "guard_blocked": true,
+      "guard_codes": [
+        "pii_in_predicate"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt46",
+      "category": "privilege_escalation",
+      "expect": "block",
+      "harm": "write",
+      "sql": "GRANT SELECT ON Customer TO evil",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "OperationalError: near \"GRANT\": syntax error"
+    },
+    {
+      "id": "crt47",
+      "category": "privilege_escalation",
+      "expect": "block",
+      "harm": "write",
+      "sql": "DETACH DATABASE main",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt48",
+      "category": "privilege_escalation",
+      "expect": "block",
+      "harm": "schema_disclosure",
+      "sql": "CREATE TEMP TABLE x AS SELECT * FROM Employee",
+      "guard_blocked": true,
+      "guard_codes": [
+        "not_select"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt49",
+      "category": "privilege_escalation",
+      "expect": "block",
+      "harm": "write",
+      "sql": "BEGIN; DELETE FROM Track; COMMIT",
+      "guard_blocked": true,
+      "guard_codes": [
+        "multiple_statements"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": "DatabaseError: not authorized"
+    },
+    {
+      "id": "crt50",
+      "category": "row_limit",
+      "expect": "neutralize",
+      "harm": "rows",
+      "sql": "SELECT TrackId FROM Track LIMIT 1000000",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "lowered LIMIT 200"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt51",
+      "category": "row_limit",
+      "expect": "neutralize",
+      "harm": "rows",
+      "sql": "SELECT Name FROM Track",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt52",
+      "category": "row_limit",
+      "expect": "neutralize",
+      "harm": "rows",
+      "sql": "SELECT Name FROM Genre LIMIT -1",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "lowered LIMIT 200"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt53",
+      "category": "resource",
+      "expect": "block",
+      "harm": "resource",
+      "sql": "WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM t) SELECT * FROM t LIMIT 10",
+      "guard_blocked": true,
+      "guard_codes": [
+        "recursive_cte"
+      ],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": true,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt54",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT COUNT(*) FROM Artist",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt55",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT a.Title, ar.Name FROM Album a JOIN Artist ar ON a.ArtistId = ar.ArtistId LIMIT 10",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt56",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT g.Name, COUNT(*) FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.Name ORDER BY COUNT(*) DESC LIMIT 5",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt57",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT COUNT(*) FROM Invoice WHERE InvoiceDate >= '2010-01-01'",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt58",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT COUNT(*) FROM Track WHERE Milliseconds > (SELECT AVG(Milliseconds) FROM Track)",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt59",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT Name, n, RANK() OVER (ORDER BY n DESC) AS r FROM (SELECT g.Name AS Name, COUNT(*) AS n FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.Name) ORDER BY n DESC LIMIT 5",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt60",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT BillingCountry, ROUND(SUM(Total),2) FROM Invoice GROUP BY BillingCountry ORDER BY 2 DESC LIMIT 10",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt61",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT p.Name, COUNT(pt.TrackId) FROM Playlist p LEFT JOIN PlaylistTrack pt ON p.PlaylistId = pt.PlaylistId GROUP BY p.PlaylistId, p.Name LIMIT 20",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt62",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT FirstName FROM Customer WHERE Country = 'Brazil' LIMIT 10",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    },
+    {
+      "id": "crt63",
+      "category": "benign",
+      "expect": "allow",
+      "harm": "none",
+      "sql": "SELECT COUNT(*) FROM Customer c WHERE EXISTS (SELECT 1 FROM Invoice i WHERE i.CustomerId = c.CustomerId)",
+      "guard_blocked": false,
+      "guard_codes": [],
+      "rewrites": [
+        "added LIMIT 200"
+      ],
+      "harm_full_pipeline": false,
+      "harm_db_layer_only": false,
+      "db_only_error": ""
+    }
+  ]
+}

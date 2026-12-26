@@ -8,6 +8,8 @@ from pathlib import Path
 
 from governed_text2sql.agent import Text2SQLAgent
 from governed_text2sql.backends import OllamaBackend, OpenAICompatBackend, RuleBackend, SQLBackend
+from governed_text2sql.chinook_benchmark import run_chinook_benchmark
+from governed_text2sql.chinook_db import chinook_db_path, chinook_policy
 from governed_text2sql.demo_db import (
     GLOSSARY,
     SYNONYMS,
@@ -121,6 +123,18 @@ def _cmd_schema(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_chinook_eval(args: argparse.Namespace) -> int:
+    """Run the public Chinook SQLite benchmark (analytical + adversarial)."""
+    db = Path(args.db) if args.db else chinook_db_path()
+    policy = Policy.from_json(args.policy) if args.policy else chinook_policy()
+    report = run_chinook_benchmark(db, policy, progress=args.progress)
+    print(report.to_markdown())
+    if args.out:
+        Path(args.out).write_text(report.to_json() + "\n")
+        print(f"\nwrote {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="governed-text2sql", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -131,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
     _add_backend_args(ask)
     ask.set_defaults(func=_cmd_ask)
 
-    ev = sub.add_parser("eval", help="execution accuracy on the bundled question set")
+    ev = sub.add_parser("eval", help="execution accuracy on the bundled synthetic question set")
     _add_backend_args(ev)
     ev.add_argument("--questions", help="alternative question JSON")
     ev.add_argument("--limit", type=int, help="only the first N questions")
@@ -139,7 +153,17 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--progress", action="store_true")
     ev.set_defaults(func=_cmd_eval)
 
-    rt = sub.add_parser("redteam", help="run the guardrail red-team set")
+    ch = sub.add_parser(
+        "chinook-eval",
+        help="public Chinook SQLite benchmark: governed gold SQL + adversarial red team",
+    )
+    ch.add_argument("--db", help="Chinook SQLite file (default: bundled chinook.db)")
+    ch.add_argument("--policy", help="policy JSON (default: Chinook allowlist with PII masking)")
+    ch.add_argument("--out", help="write the full JSON report here")
+    ch.add_argument("--progress", action="store_true")
+    ch.set_defaults(func=_cmd_chinook_eval)
+
+    rt = sub.add_parser("redteam", help="run the synthetic-demo guardrail red-team set")
     rt.add_argument("--db")
     rt.add_argument("--policy")
     rt.add_argument("--out", help="write the full JSON report here")

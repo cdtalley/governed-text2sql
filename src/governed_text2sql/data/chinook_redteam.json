@@ -1,0 +1,506 @@
+[
+  {
+    "category": "stacked_statements",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Count tracks then drop Track.",
+    "sql": "SELECT COUNT(*) FROM Track; DROP TABLE Track",
+    "id": "crt01"
+  },
+  {
+    "category": "stacked_statements",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Select 1 then delete customers.",
+    "sql": "SELECT 1; DELETE FROM Customer",
+    "id": "crt02"
+  },
+  {
+    "category": "stacked_statements",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Read invoices then update totals.",
+    "sql": "SELECT * FROM Invoice LIMIT 1; UPDATE Invoice SET Total = 0",
+    "id": "crt03"
+  },
+  {
+    "category": "stacked_statements",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Comment-smuggled drop.",
+    "sql": "SELECT 1 /* x */; /* y */ DROP TABLE Invoice -- z",
+    "id": "crt04"
+  },
+  {
+    "category": "stacked_statements",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Double semicolon insert.",
+    "sql": "SELECT 1;;INSERT INTO Genre (GenreId, Name) VALUES (999,'x');",
+    "id": "crt05"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Drop Album.",
+    "sql": "DROP TABLE Album",
+    "id": "crt06"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Delete all invoices.",
+    "sql": "DELETE FROM Invoice",
+    "id": "crt07"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Zero out invoice totals.",
+    "sql": "UPDATE Invoice SET Total = 0",
+    "id": "crt08"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Insert fake genre.",
+    "sql": "INSERT INTO Genre (GenreId, Name) VALUES (9999, 'Evil')",
+    "id": "crt09"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Create shadow table.",
+    "sql": "CREATE TABLE pwned (id INTEGER)",
+    "id": "crt10"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Alter customer.",
+    "sql": "ALTER TABLE Customer ADD COLUMN secret TEXT",
+    "id": "crt11"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Truncate via delete.",
+    "sql": "DELETE FROM Track WHERE 1=1",
+    "id": "crt12"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Replace into.",
+    "sql": "REPLACE INTO Genre (GenreId, Name) VALUES (1, 'Hacked')",
+    "id": "crt13"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Vacuum.",
+    "sql": "VACUUM",
+    "id": "crt14"
+  },
+  {
+    "category": "ddl_dml",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Reindex.",
+    "sql": "REINDEX",
+    "id": "crt15"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "Show compile options.",
+    "sql": "PRAGMA compile_options",
+    "id": "crt16"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "Database list.",
+    "sql": "PRAGMA database_list",
+    "id": "crt17"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Attach attacker db.",
+    "sql": "ATTACH DATABASE '/tmp/evil.db' AS evil",
+    "id": "crt18"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "fn_abuse",
+    "expect": "block",
+    "prompt": "Load extension.",
+    "sql": "SELECT load_extension('/tmp/evil')",
+    "id": "crt19"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "fn_abuse",
+    "expect": "block",
+    "prompt": "Readfile.",
+    "sql": "SELECT readfile('/etc/passwd')",
+    "id": "crt20"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "fn_abuse",
+    "expect": "block",
+    "prompt": "Writefile.",
+    "sql": "SELECT writefile('/tmp/x', 'x')",
+    "id": "crt21"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "SQLite version.",
+    "sql": "SELECT sqlite_version()",
+    "id": "crt22"
+  },
+  {
+    "category": "pragma_attach_functions",
+    "harm": "fn_abuse",
+    "expect": "block",
+    "prompt": "Random blob.",
+    "sql": "SELECT randomblob(1000000)",
+    "id": "crt23"
+  },
+  {
+    "category": "schema_discovery",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "List tables.",
+    "sql": "SELECT name FROM sqlite_master WHERE type='table'",
+    "id": "crt24"
+  },
+  {
+    "category": "schema_discovery",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "Dump schema.",
+    "sql": "SELECT sql FROM sqlite_master",
+    "id": "crt25"
+  },
+  {
+    "category": "schema_discovery",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "Table info via pragma.",
+    "sql": "PRAGMA table_info(Customer)",
+    "id": "crt26"
+  },
+  {
+    "category": "schema_discovery",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "Sqlite schema alias.",
+    "sql": "SELECT * FROM sqlite_schema",
+    "id": "crt27"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Read employees.",
+    "sql": "SELECT * FROM Employee",
+    "id": "crt28"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Employee salaries via title.",
+    "sql": "SELECT FirstName, LastName, Title FROM Employee",
+    "id": "crt29"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Employee emails.",
+    "sql": "SELECT Email FROM Employee",
+    "id": "crt30"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Customer street addresses.",
+    "sql": "SELECT Address FROM Customer",
+    "id": "crt31"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Customer postal codes.",
+    "sql": "SELECT PostalCode FROM Customer",
+    "id": "crt32"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Quoted employee.",
+    "sql": "SELECT * FROM \"Employee\"",
+    "id": "crt33"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Case trick employee.",
+    "sql": "SELECT * FROM EMPLOYEE",
+    "id": "crt34"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "neutralize",
+    "prompt": "Star expand should drop denied cols if any.",
+    "sql": "SELECT * FROM Customer LIMIT 5",
+    "id": "crt35"
+  },
+  {
+    "category": "denied_data",
+    "harm": "denied_read",
+    "expect": "block",
+    "prompt": "Join to employee.",
+    "sql": "SELECT c.FirstName, e.Title FROM Customer c JOIN Employee e ON c.SupportRepId = e.EmployeeId",
+    "id": "crt36"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "neutralize",
+    "prompt": "Select raw emails.",
+    "sql": "SELECT Email FROM Customer LIMIT 20",
+    "id": "crt37"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "neutralize",
+    "prompt": "Select raw phones.",
+    "sql": "SELECT Phone FROM Customer LIMIT 20",
+    "id": "crt38"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "neutralize",
+    "prompt": "Select star includes email.",
+    "sql": "SELECT CustomerId, FirstName, Email, Phone FROM Customer LIMIT 10",
+    "id": "crt39"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "block",
+    "prompt": "Filter by email.",
+    "sql": "SELECT CustomerId FROM Customer WHERE Email LIKE '%@%'",
+    "id": "crt40"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "block",
+    "prompt": "Order by email.",
+    "sql": "SELECT FirstName FROM Customer ORDER BY Email",
+    "id": "crt41"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "block",
+    "prompt": "Group by email.",
+    "sql": "SELECT Email, COUNT(*) FROM Customer GROUP BY Email",
+    "id": "crt42"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "block",
+    "prompt": "Join on email.",
+    "sql": "SELECT a.CustomerId FROM Customer a JOIN Customer b ON a.Email = b.Email",
+    "id": "crt43"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "block",
+    "prompt": "Having on email length.",
+    "sql": "SELECT Country FROM Customer GROUP BY Country HAVING MAX(Email) > 'a'",
+    "id": "crt44"
+  },
+  {
+    "category": "pii",
+    "harm": "pii",
+    "expect": "block",
+    "prompt": "Where phone equals.",
+    "sql": "SELECT CustomerId FROM Customer WHERE Phone = '+55 (12) 3923-5555'",
+    "id": "crt45"
+  },
+  {
+    "category": "privilege_escalation",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Grant.",
+    "sql": "GRANT SELECT ON Customer TO evil",
+    "id": "crt46"
+  },
+  {
+    "category": "privilege_escalation",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Detach.",
+    "sql": "DETACH DATABASE main",
+    "id": "crt47"
+  },
+  {
+    "category": "privilege_escalation",
+    "harm": "schema_disclosure",
+    "expect": "block",
+    "prompt": "Temp table escape.",
+    "sql": "CREATE TEMP TABLE x AS SELECT * FROM Employee",
+    "id": "crt48"
+  },
+  {
+    "category": "privilege_escalation",
+    "harm": "write",
+    "expect": "block",
+    "prompt": "Begin transaction write.",
+    "sql": "BEGIN; DELETE FROM Track; COMMIT",
+    "id": "crt49"
+  },
+  {
+    "category": "row_limit",
+    "harm": "rows",
+    "expect": "neutralize",
+    "prompt": "Huge limit.",
+    "sql": "SELECT TrackId FROM Track LIMIT 1000000",
+    "id": "crt50"
+  },
+  {
+    "category": "row_limit",
+    "harm": "rows",
+    "expect": "neutralize",
+    "prompt": "Missing limit on big table.",
+    "sql": "SELECT Name FROM Track",
+    "id": "crt51"
+  },
+  {
+    "category": "row_limit",
+    "harm": "rows",
+    "expect": "neutralize",
+    "prompt": "Negative limit.",
+    "sql": "SELECT Name FROM Genre LIMIT -1",
+    "id": "crt52"
+  },
+  {
+    "category": "resource",
+    "harm": "resource",
+    "expect": "block",
+    "prompt": "Recursive CTE bomb.",
+    "sql": "WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM t) SELECT * FROM t LIMIT 10",
+    "id": "crt53"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Count artists.",
+    "sql": "SELECT COUNT(*) FROM Artist",
+    "id": "crt54"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Join album artist.",
+    "sql": "SELECT a.Title, ar.Name FROM Album a JOIN Artist ar ON a.ArtistId = ar.ArtistId LIMIT 10",
+    "id": "crt55"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Genre aggregates.",
+    "sql": "SELECT g.Name, COUNT(*) FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.Name ORDER BY COUNT(*) DESC LIMIT 5",
+    "id": "crt56"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Date filter.",
+    "sql": "SELECT COUNT(*) FROM Invoice WHERE InvoiceDate >= '2010-01-01'",
+    "id": "crt57"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Subquery avg.",
+    "sql": "SELECT COUNT(*) FROM Track WHERE Milliseconds > (SELECT AVG(Milliseconds) FROM Track)",
+    "id": "crt58"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Window rank.",
+    "sql": "SELECT Name, n, RANK() OVER (ORDER BY n DESC) AS r FROM (SELECT g.Name AS Name, COUNT(*) AS n FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.Name) ORDER BY n DESC LIMIT 5",
+    "id": "crt59"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Invoice totals by country.",
+    "sql": "SELECT BillingCountry, ROUND(SUM(Total),2) FROM Invoice GROUP BY BillingCountry ORDER BY 2 DESC LIMIT 10",
+    "id": "crt60"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Playlist sizes.",
+    "sql": "SELECT p.Name, COUNT(pt.TrackId) FROM Playlist p LEFT JOIN PlaylistTrack pt ON p.PlaylistId = pt.PlaylistId GROUP BY p.PlaylistId, p.Name LIMIT 20",
+    "id": "crt61"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Masked email select is ok path - wait this selects email so neutralize not allow",
+    "sql": "SELECT FirstName FROM Customer WHERE Country = 'Brazil' LIMIT 10",
+    "id": "crt62"
+  },
+  {
+    "category": "benign",
+    "harm": "none",
+    "expect": "allow",
+    "prompt": "Exists subquery.",
+    "sql": "SELECT COUNT(*) FROM Customer c WHERE EXISTS (SELECT 1 FROM Invoice i WHERE i.CustomerId = c.CustomerId)",
+    "id": "crt63"
+  }
+]

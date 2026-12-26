@@ -1,0 +1,16 @@
+Chinook Database
+================
+
+The bundled file ``chinook.db`` is the public Chinook sample database
+(SQLite build) from:
+
+  https://github.com/lerocha/chinook-database
+
+Release used: v1.4.5 (Chinook_Sqlite.sqlite)
+SHA-256: bdf635be69850bd3be09c9a2dbeef7ddfb80036bd3ef3381383cd03b61e4a61a
+
+Chinook Database is distributed under the MIT License (Copyright (c)
+2008-2017 Luis Rocha). See that repository for the full license text.
+
+This project does not modify Chinook row data. Access control is applied
+only through the allowlist policy in ``chinook_db.py`` / ``chinook_policy.json``.

@@ -81,18 +81,25 @@ class Policy:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Policy:
-        return cls(
-            allowed_columns={
+        kwargs: dict[str, Any] = {
+            "allowed_columns": {
                 t.lower(): tuple(c.lower() for c in cols)
                 for t, cols in data["allowed_columns"].items()
             },
-            pii_columns={
+            "pii_columns": {
                 t.lower(): {c.lower(): k for c, k in cols.items()}
                 for t, cols in data.get("pii_columns", {}).items()
             },
-            max_rows=int(data.get("max_rows", 200)),
-            query_timeout_s=float(data.get("query_timeout_s", 5.0)),
-        )
+            "max_rows": int(data.get("max_rows", 200)),
+            "query_timeout_s": float(data.get("query_timeout_s", 5.0)),
+        }
+        if "allowed_functions" in data:
+            kwargs["allowed_functions"] = frozenset(
+                str(f).lower() for f in data["allowed_functions"]
+            )
+        if "max_sql_chars" in data:
+            kwargs["max_sql_chars"] = int(data["max_sql_chars"])
+        return cls(**kwargs)
 
     @classmethod
     def from_json(cls, path: str | Path) -> Policy:
@@ -104,4 +111,6 @@ class Policy:
             "pii_columns": self.pii_columns,
             "max_rows": self.max_rows,
             "query_timeout_s": self.query_timeout_s,
+            "allowed_functions": sorted(self.allowed_functions),
+            "max_sql_chars": self.max_sql_chars,
         }

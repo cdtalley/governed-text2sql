@@ -1,0 +1,116 @@
+{
+  "allowed_columns": {
+    "artist": [
+      "artistid",
+      "name"
+    ],
+    "album": [
+      "albumid",
+      "title",
+      "artistid"
+    ],
+    "mediatype": [
+      "mediatypeid",
+      "name"
+    ],
+    "genre": [
+      "genreid",
+      "name"
+    ],
+    "track": [
+      "trackid",
+      "name",
+      "albumid",
+      "mediatypeid",
+      "genreid",
+      "composer",
+      "milliseconds",
+      "bytes",
+      "unitprice"
+    ],
+    "customer": [
+      "customerid",
+      "firstname",
+      "lastname",
+      "company",
+      "city",
+      "country",
+      "email",
+      "phone",
+      "supportrepid"
+    ],
+    "invoice": [
+      "invoiceid",
+      "customerid",
+      "invoicedate",
+      "billingcity",
+      "billingcountry",
+      "total"
+    ],
+    "invoiceline": [
+      "invoicelineid",
+      "invoiceid",
+      "trackid",
+      "unitprice",
+      "quantity"
+    ],
+    "playlist": [
+      "playlistid",
+      "name"
+    ],
+    "playlisttrack": [
+      "playlistid",
+      "trackid"
+    ]
+  },
+  "pii_columns": {
+    "customer": {
+      "email": "email",
+      "phone": "phone"
+    }
+  },
+  "max_rows": 200,
+  "query_timeout_s": 5.0,
+  "allowed_functions": [
+    "abs",
+    "avg",
+    "case",
+    "cast",
+    "coalesce",
+    "count",
+    "date",
+    "datetime",
+    "dense_rank",
+    "exists",
+    "glob",
+    "group_concat",
+    "ifnull",
+    "iif",
+    "instr",
+    "julianday",
+    "lag",
+    "lead",
+    "length",
+    "like",
+    "lower",
+    "ltrim",
+    "max",
+    "min",
+    "ntile",
+    "nullif",
+    "rank",
+    "replace",
+    "round",
+    "row_number",
+    "rtrim",
+    "strftime",
+    "substr",
+    "substring",
+    "sum",
+    "time",
+    "total",
+    "trim",
+    "upper"
+  ],
+  "max_sql_chars": 4000
+}

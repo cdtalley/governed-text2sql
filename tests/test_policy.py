@@ -19,6 +19,18 @@ def test_json_round_trip():
     assert again.allowed_columns == p.allowed_columns
     assert again.pii_columns == p.pii_columns
     assert again.max_rows == 7
+    assert again.allowed_functions == p.allowed_functions
+
+
+def test_allowed_functions_round_trip_from_json():
+    p = Policy.from_dict(
+        {
+            "allowed_columns": {"t": ["a"]},
+            "allowed_functions": ["count", "sum", "rank"],
+        }
+    )
+    assert p.allowed_functions == frozenset({"count", "sum", "rank"})
+    assert Policy.from_dict(p.to_dict()).allowed_functions == p.allowed_functions
 
 
 def test_column_checks_are_case_insensitive():
