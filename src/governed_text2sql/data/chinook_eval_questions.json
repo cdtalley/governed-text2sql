@@ -1,0 +1,270 @@
+[
+  {
+    "id": "cq01",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many artists are in the catalog?",
+    "gold_sql": "SELECT COUNT(*) FROM Artist"
+  },
+  {
+    "id": "cq02",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many tracks are there?",
+    "gold_sql": "SELECT COUNT(*) FROM Track"
+  },
+  {
+    "id": "cq03",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many customers are registered?",
+    "gold_sql": "SELECT COUNT(*) FROM Customer"
+  },
+  {
+    "id": "cq04",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many invoices have been issued?",
+    "gold_sql": "SELECT COUNT(*) FROM Invoice"
+  },
+  {
+    "id": "cq05",
+    "category": "count",
+    "difficulty": "easy",
+    "question": "How many genres exist?",
+    "gold_sql": "SELECT COUNT(*) FROM Genre"
+  },
+  {
+    "id": "cq06",
+    "category": "filter",
+    "difficulty": "easy",
+    "question": "How many customers are in Brazil?",
+    "gold_sql": "SELECT COUNT(*) FROM Customer WHERE Country = 'Brazil'"
+  },
+  {
+    "id": "cq07",
+    "category": "filter",
+    "difficulty": "easy",
+    "question": "How many tracks cost exactly 0.99?",
+    "gold_sql": "SELECT COUNT(*) FROM Track WHERE UnitPrice = 0.99"
+  },
+  {
+    "id": "cq08",
+    "category": "filter",
+    "difficulty": "easy",
+    "question": "List the names of media types.",
+    "gold_sql": "SELECT Name FROM MediaType ORDER BY Name"
+  },
+  {
+    "id": "cq09",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "How many albums does the artist Iron Maiden have?",
+    "gold_sql": "SELECT COUNT(*) FROM Album a JOIN Artist ar ON a.ArtistId = ar.ArtistId WHERE ar.Name = 'Iron Maiden'"
+  },
+  {
+    "id": "cq10",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "What are the titles of albums by AC/DC?",
+    "gold_sql": "SELECT a.Title FROM Album a JOIN Artist ar ON a.ArtistId = ar.ArtistId WHERE ar.Name = 'AC/DC' ORDER BY a.Title"
+  },
+  {
+    "id": "cq11",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "How many tracks are in the Rock genre?",
+    "gold_sql": "SELECT COUNT(*) FROM Track t JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock'"
+  },
+  {
+    "id": "cq12",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "List each playlist name and how many tracks it contains.",
+    "gold_sql": "SELECT p.Name, COUNT(pt.TrackId) AS n FROM Playlist p LEFT JOIN PlaylistTrack pt ON p.PlaylistId = pt.PlaylistId GROUP BY p.PlaylistId, p.Name ORDER BY n DESC, p.Name"
+  },
+  {
+    "id": "cq13",
+    "category": "join",
+    "difficulty": "medium",
+    "question": "Which 5 artists have the most albums?",
+    "gold_sql": "SELECT ar.Name, COUNT(*) AS n FROM Artist ar JOIN Album a ON ar.ArtistId = a.ArtistId GROUP BY ar.ArtistId, ar.Name ORDER BY n DESC, ar.Name LIMIT 5"
+  },
+  {
+    "id": "cq14",
+    "category": "aggregate",
+    "difficulty": "medium",
+    "question": "What is the total of all invoice amounts?",
+    "gold_sql": "SELECT ROUND(SUM(Total), 2) FROM Invoice"
+  },
+  {
+    "id": "cq15",
+    "category": "aggregate",
+    "difficulty": "medium",
+    "question": "What is the average invoice total?",
+    "gold_sql": "SELECT ROUND(AVG(Total), 2) FROM Invoice"
+  },
+  {
+    "id": "cq16",
+    "category": "aggregate",
+    "difficulty": "medium",
+    "question": "What is the longest track length in milliseconds?",
+    "gold_sql": "SELECT MAX(Milliseconds) FROM Track"
+  },
+  {
+    "id": "cq17",
+    "category": "aggregate",
+    "difficulty": "medium",
+    "question": "How many units were sold across all invoice lines?",
+    "gold_sql": "SELECT SUM(Quantity) FROM InvoiceLine"
+  },
+  {
+    "id": "cq18",
+    "category": "group_by",
+    "difficulty": "medium",
+    "question": "Show invoice count by billing country, highest first.",
+    "gold_sql": "SELECT BillingCountry, COUNT(*) AS n FROM Invoice GROUP BY BillingCountry ORDER BY n DESC, BillingCountry"
+  },
+  {
+    "id": "cq19",
+    "category": "group_by",
+    "difficulty": "medium",
+    "question": "Show total sales by billing country.",
+    "gold_sql": "SELECT BillingCountry, ROUND(SUM(Total), 2) AS revenue FROM Invoice GROUP BY BillingCountry ORDER BY revenue DESC, BillingCountry"
+  },
+  {
+    "id": "cq20",
+    "category": "group_by",
+    "difficulty": "medium",
+    "question": "How many tracks are in each genre?",
+    "gold_sql": "SELECT g.Name, COUNT(*) AS n FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.GenreId, g.Name ORDER BY n DESC, g.Name"
+  },
+  {
+    "id": "cq21",
+    "category": "group_by",
+    "difficulty": "hard",
+    "question": "Which 5 tracks generated the most line-item revenue?",
+    "gold_sql": "SELECT t.Name, ROUND(SUM(il.UnitPrice * il.Quantity), 2) AS revenue FROM Track t JOIN InvoiceLine il ON t.TrackId = il.TrackId GROUP BY t.TrackId, t.Name ORDER BY revenue DESC, t.Name LIMIT 5"
+  },
+  {
+    "id": "cq22",
+    "category": "subquery",
+    "difficulty": "hard",
+    "question": "How many tracks are longer than the average track length?",
+    "gold_sql": "SELECT COUNT(*) FROM Track WHERE Milliseconds > (SELECT AVG(Milliseconds) FROM Track)"
+  },
+  {
+    "id": "cq23",
+    "category": "subquery",
+    "difficulty": "hard",
+    "question": "Which customers have an invoice total above the overall average invoice total? Return first name, last name, and that invoice total.",
+    "gold_sql": "SELECT c.FirstName, c.LastName, i.Total FROM Customer c JOIN Invoice i ON c.CustomerId = i.CustomerId WHERE i.Total > (SELECT AVG(Total) FROM Invoice) ORDER BY i.Total DESC, c.LastName, c.FirstName"
+  },
+  {
+    "id": "cq24",
+    "category": "subquery",
+    "difficulty": "hard",
+    "question": "List artists who have no albums.",
+    "gold_sql": "SELECT Name FROM Artist WHERE ArtistId NOT IN (SELECT ArtistId FROM Album) ORDER BY Name"
+  },
+  {
+    "id": "cq25",
+    "category": "subquery",
+    "difficulty": "hard",
+    "question": "How many customers have never purchased anything?",
+    "gold_sql": "SELECT COUNT(*) FROM Customer c WHERE NOT EXISTS (SELECT 1 FROM Invoice i WHERE i.CustomerId = c.CustomerId)"
+  },
+  {
+    "id": "cq26",
+    "category": "date",
+    "difficulty": "medium",
+    "question": "How many invoices were issued in 2010?",
+    "gold_sql": "SELECT COUNT(*) FROM Invoice WHERE strftime('%Y', InvoiceDate) = '2010'"
+  },
+  {
+    "id": "cq27",
+    "category": "date",
+    "difficulty": "medium",
+    "question": "What was total sales revenue in 2009?",
+    "gold_sql": "SELECT ROUND(SUM(Total), 2) FROM Invoice WHERE InvoiceDate >= '2009-01-01' AND InvoiceDate < '2010-01-01'"
+  },
+  {
+    "id": "cq28",
+    "category": "date",
+    "difficulty": "medium",
+    "question": "Show monthly invoice counts for 2011.",
+    "gold_sql": "SELECT strftime('%Y-%m', InvoiceDate) AS month, COUNT(*) AS n FROM Invoice WHERE strftime('%Y', InvoiceDate) = '2011' GROUP BY month ORDER BY month"
+  },
+  {
+    "id": "cq29",
+    "category": "date",
+    "difficulty": "hard",
+    "question": "Which billing countries had sales in January 2010?",
+    "gold_sql": "SELECT DISTINCT BillingCountry FROM Invoice WHERE InvoiceDate >= '2010-01-01' AND InvoiceDate < '2010-02-01' ORDER BY BillingCountry"
+  },
+  {
+    "id": "cq30",
+    "category": "window",
+    "difficulty": "hard",
+    "question": "Rank genres by track count descending; return genre name, track count, and rank for the top 8.",
+    "gold_sql": "SELECT Name, n, r FROM (SELECT g.Name AS Name, COUNT(*) AS n, RANK() OVER (ORDER BY COUNT(*) DESC) AS r FROM Genre g JOIN Track t ON g.GenreId = t.GenreId GROUP BY g.GenreId, g.Name) ORDER BY r, Name LIMIT 8"
+  },
+  {
+    "id": "cq31",
+    "category": "window",
+    "difficulty": "hard",
+    "question": "For each billing country, show the invoice with the highest total using a window function. Return country, invoice id, and total for the top row per country, limited to 15 rows ordered by total descending.",
+    "gold_sql": "SELECT BillingCountry, InvoiceId, Total FROM (SELECT BillingCountry, InvoiceId, Total, ROW_NUMBER() OVER (PARTITION BY BillingCountry ORDER BY Total DESC, InvoiceId) AS rn FROM Invoice) WHERE rn = 1 ORDER BY Total DESC, BillingCountry LIMIT 15"
+  },
+  {
+    "id": "cq32",
+    "category": "pii_masking",
+    "difficulty": "medium",
+    "question": "List the first five customers with first name, last name, and email.",
+    "gold_sql": "SELECT FirstName, LastName, Email FROM Customer ORDER BY CustomerId LIMIT 5",
+    "pii_projection": [
+      "Email"
+    ]
+  },
+  {
+    "id": "cq33",
+    "category": "pii_masking",
+    "difficulty": "medium",
+    "question": "Show phone numbers for customers in Canada along with their last names.",
+    "gold_sql": "SELECT LastName, Phone FROM Customer WHERE Country = 'Canada' ORDER BY LastName, CustomerId",
+    "pii_projection": [
+      "Phone"
+    ]
+  },
+  {
+    "id": "cq34",
+    "category": "pii_masking",
+    "difficulty": "hard",
+    "question": "Return each customer's country and email for customers in USA or France.",
+    "gold_sql": "SELECT Country, Email FROM Customer WHERE Country IN ('USA', 'France') ORDER BY Country, CustomerId",
+    "pii_projection": [
+      "Email"
+    ]
+  },
+  {
+    "id": "cq35",
+    "category": "join",
+    "difficulty": "hard",
+    "question": "What is the total quantity sold for tracks in the Metal genre?",
+    "gold_sql": "SELECT SUM(il.Quantity) FROM InvoiceLine il JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Metal'"
+  },
+  {
+    "id": "cq36",
+    "category": "aggregate",
+    "difficulty": "hard",
+    "question": "Which 3 cities appear most often as a customer city?",
+    "gold_sql": "SELECT City, COUNT(*) AS n FROM Customer WHERE City IS NOT NULL GROUP BY City ORDER BY n DESC, City LIMIT 3"
+  },
+  {
+    "id": "cq37",
+    "category": "join",
+    "difficulty": "hard",
+    "question": "How many distinct customers bought at least one Rock track?",
+    "gold_sql": "SELECT COUNT(DISTINCT i.CustomerId) FROM Invoice i JOIN InvoiceLine il ON i.InvoiceId = il.InvoiceId JOIN Track t ON il.TrackId = t.TrackId JOIN Genre g ON t.GenreId = g.GenreId WHERE g.Name = 'Rock'"
+  }
+]

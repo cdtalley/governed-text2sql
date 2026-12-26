@@ -1,4 +1,4 @@
-.PHONY: install test lint eval redteam demo-db
+.PHONY: install test lint eval redteam chinook-eval demo-db
 
 install:
 	pip install -e ".[dev]"
@@ -14,6 +14,9 @@ eval:
 
 redteam:
 	governed-text2sql redteam --out docs/redteam_results.json
+
+chinook-eval:
+	governed-text2sql chinook-eval --out docs/chinook_results.json
 
 demo-db:
 	governed-text2sql build-demo-db src/governed_text2sql/data/demo.db
