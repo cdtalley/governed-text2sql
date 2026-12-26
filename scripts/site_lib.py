@@ -4,6 +4,7 @@ Used by scripts/build_site.py in each showcase repo. Every number on a page
 comes from the repo's committed output (docs/*.json); nothing is typed in by hand
 unless it is copied from the README, and then it is cross-checked in build_site.py.
 """
+
 from __future__ import annotations
 
 import html
@@ -247,22 +248,28 @@ def pill(text="Synthetic data"):
     return f'<span class="pill">{esc(text)}</span>'
 
 
-def stat(value, label, synthetic=False):
-    s = '<div class="s">Synthetic data</div>' if synthetic else ""
+def stat(value, label, source=None):
+    s = f'<div class="s">{esc(source)}</div>' if source else ""
     return f'<div class="stat"><div class="v">{esc(str(value))}</div><div class="k">{label}</div>{s}</div>'
 
 
-def stats(items, synthetic=False):
-    return '<div class="grid">' + "".join(stat(v, k, synthetic) for v, k in items) + "</div>"
+def stats(items, source=None):
+    return '<div class="grid">' + "".join(stat(v, k, source) for v, k in items) + "</div>"
 
 
 def table(headers, rows, numeric=()):
-    th = "".join(f'<th class="{"n" if i in numeric else ""}">{h}</th>' for i, h in enumerate(headers))
+    th = "".join(
+        f'<th class="{"n" if i in numeric else ""}">{h}</th>' for i, h in enumerate(headers)
+    )
     body = ""
     for r in rows:
-        body += "<tr>" + "".join(
-            f'<td class="{"n" if i in numeric else ""}">{c}</td>' for i, c in enumerate(r)
-        ) + "</tr>"
+        body += (
+            "<tr>"
+            + "".join(
+                f'<td class="{"n" if i in numeric else ""}">{c}</td>' for i, c in enumerate(r)
+            )
+            + "</tr>"
+        )
     return (
         '<div class="tbl-wrap">'
         '<div class="tbl-hint">Swipe sideways to see more columns</div>'
@@ -446,27 +453,38 @@ def page(
 <style>{CSS}</style>{extra_head}</head>
 <body>
 <nav><div class="wrap"><a class="brand" href="{PORTFOLIO}">{AUTHOR}</a>
-<div class="l"><a href="#demo">Demo</a><a href="#results">Harness</a>{nav}<a href="#run">Reproduce</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
+<div class="l"><a href="#demo">Demo</a><a href="#chinook">Chinook</a><a href="#results">Synthetic</a>{nav}<a href="#run">Reproduce</a><a href="{gh}">GitHub</a><a href="{PORTFOLIO}">draketalley.ai</a></div></div></nav>
 <header class="hero" id="demo">{hero}</header>
 <main><div class="wrap">
 {sections}
 </div></main>
-<footer><div class="wrap">Built by {AUTHOR}. Every result on this page comes from running the code in
-<a href="{gh}">{repo}</a> on <strong>synthetic data</strong>; no client data is involved.
+<footer><div class="wrap">Built by {AUTHOR}. Results on this page come from running the code in
+<a href="{gh}">{repo}</a> on the public <strong>Chinook SQLite</strong> benchmark and the bundled
+<strong>synthetic</strong> demo; no client data is involved.
 &middot; <a href="{PORTFOLIO}">draketalley.ai</a></div></footer>
 <script>{TBL_SCRIPT}</script>
 {extra_body}
 </body></html>"""
 
 
-def section(id_, heading, body, sub="", synthetic=False):
-    p = pill() if synthetic else ""
+def section(id_, heading, body, sub="", synthetic=False, pill_text=None):
+    if pill_text is not None:
+        p = pill(pill_text)
+    elif synthetic:
+        p = pill()
+    else:
+        p = ""
     s = f'<p class="sub">{sub}</p>' if sub else ""
     return f'<section id="{id_}"><h2>{heading}{p}</h2>{s}{body}</section>'
 
 
 def _png_chunk(tag: bytes, data: bytes) -> bytes:
-    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    return (
+        struct.pack(">I", len(data))
+        + tag
+        + data
+        + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    )
 
 
 def _solid_png(size: int, rgba: tuple[int, int, int, int]) -> bytes:
